@@ -45,7 +45,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 #side{right:max(10px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-40%);display:flex;flex-direction:column;gap:7px}
 #side .btn{width:48px;padding:0;font-size:13px}
 #readout{left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 168px);transform:translateX(-50%);padding:5px 12px;font-weight:700;font-size:14px;white-space:nowrap}
-#say{left:50%;transform:translateX(-50%);top:38%;max-width:min(86vw,360px);padding:10px 14px;font-size:15px;line-height:1.35;text-align:center;background:#f7ecd9;color:#2a1d14;border-radius:16px;font-weight:600}
+#say{left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 76px);max-width:min(86vw,360px);padding:10px 14px;font-size:15px;line-height:1.35;text-align:center;background:#f7ecd9;color:#2a1d14;border-radius:16px;font-weight:600}
 #say:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#f7ecd9}
 #toast{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 170px);padding:8px 14px;font-size:14px;font-weight:600;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #bottom{left:0;right:0;bottom:0;padding:0 max(10px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(10px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:8px}
@@ -201,7 +201,7 @@ function flowOf(nx,ny,nz,o){
   if(l>1e-4){tx/=l;ty/=l;tz/=l;}else{tx=0;ty=0;tz=-1;}
   let bx=-nx*-nz,by=-ny*-nz,bz=-1-nz*-nz;l=Math.hypot(bx,by,bz);
   if(l>1e-4){bx/=l;by/=l;bz/=l;}else{bx=tx;by=ty;bz=tz;}
-  const w=sstep(0.5,0.9,ny);let fx=lerp(tx,bx,w),fy=lerp(ty,by,w),fz=lerp(tz,bz,w);l=Math.hypot(fx,fy,fz)||1;
+  const w=Math.max(sstep(0.25,0.65,ny),sstep(0.15,0.55,nz)*sstep(-0.05,0.25,ny));let fx=lerp(tx,bx,w),fy=lerp(ty,by,w),fz=lerp(tz,bz,w);l=Math.hypot(fx,fy,fz)||1;
   o[0]=fx/l;o[1]=fy/l;o[2]=fz/l;return o;
 }
 const HAIRLINE=[[0,0.5],[0.5,0.47],[0.85,0.4],[1.05,0.3],[1.16,-0.1],[1.3,-0.12],[1.38,0.25],[1.9,0.25],[2.15,-0.1],[2.6,-0.45],[Math.PI,-0.55]];
@@ -225,12 +225,12 @@ function zoneOf(ap,y,hm,bm){
 }
 
 /* ---------------- texel verisi ---------------- */
-const TP=new Float32Array(NT*3),TN=new Float32Array(NT*3),HM=new Float32Array(NT),BM=new Float32Array(NT),MU=new Float32Array(NT),ZN=new Uint8Array(NT),SY=new Float32Array(NT),SA=new Float32Array(NT);
+const TP=new Float32Array(NT*3),TN=new Float32Array(NT*3),TF=new Float32Array(NT*3),HM=new Float32Array(NT),BM=new Float32Array(NT),MU=new Float32Array(NT),ZN=new Uint8Array(NT),SY=new Float32Array(NT),SA=new Float32Array(NT);
 {
   const p=[0,0,0],n=[0,0,0];
   for(let j=0;j<T;j++){const th=(1-(j+0.5)/T)*Math.PI,st=Math.sin(th),y=Math.cos(th);
     for(let i=0;i<T;i++){const u=(i+0.5)/T,x=-Math.cos(u*2*Math.PI)*st,z=Math.sin(u*2*Math.PI)*st,k=j*T+i;
-      deform(x,y,z,p);normalAt(x,y,z,n);TP.set(p,k*3);TN.set(n,k*3);
+      deform(x,y,z,p);normalAt(x,y,z,n);TP.set(p,k*3);TN.set(n,k*3);TF.set(flowOf(n[0],n[1],n[2],[0,0,0]),k*3);
       const phi=Math.atan2(x,z),ap=Math.abs(phi);
       HM[k]=hairMask(ap,y);BM[k]=beardMask(phi,y);MU[k]=BM[k]*mustacheW(ap,y);
       ZN[k]=zoneOf(ap,y,HM[k],BM[k]);SY[k]=y;SA[k]=ap;}}
@@ -254,7 +254,7 @@ const app=$('#app');app.prepend(renderer.domElement);
 const canvas=renderer.domElement;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x2a221c);
 const camera=new THREE.PerspectiveCamera(45,1,0.05,300);
-const QUAL=[{pr:1,sh:16},{pr:1.5,sh:24},{pr:2,sh:32}];
+const QUAL=[{pr:1,sh:0},{pr:1.5,sh:1},{pr:2,sh:2}];
 function resize(){const w=app.clientWidth,h=app.clientHeight;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,QUAL[S.q].pr));renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?52:42;camera.updateProjectionMatrix();}
 window.addEventListener('resize',resize);
 
@@ -356,7 +356,7 @@ const headG=new THREE.Group();headG.position.set(0,HEADY,0);custG.add(headG);
   const leather=pho(0x9a1d20,30,0x442222);
   cyl(2.6,2.8,0.35,chrome,0,0.18,0,custG,32);cyl(0.42,0.5,3.8,chrome,0,2.1,0,custG);
   box(5.8,1.3,5.4,leather,0,4.6,0.2,custG);
-  const br=box(5.4,7.2,1.0,leather,0,8.9,-2.8,custG);br.rotation.x=-0.1;
+  const br=box(5.4,5.0,1.0,leather,0,7.8,-2.8,custG);br.rotation.x=-0.1;
   for(const s of[-1,1]){box(0.9,0.5,4.8,chrome,s*3.2,7.1,0.4,custG);box(0.25,1.8,0.25,chrome,s*3.2,6.1,2.2,custG);box(0.25,1.8,0.25,chrome,s*3.2,6.1,-1.4,custG);}
   box(4.4,0.3,1.4,chrome,0,1.4,5.2,custG);box(0.3,3.2,0.3,chrome,0,2.6,3.6,custG);
   const trou=lam(0x3a3b40),shoe=pho(0x161412,50);
@@ -397,49 +397,95 @@ headMat.onBeforeCompile=sh=>{
 const headMesh=mesh(deformGeo(128,96),headMat,0,0,0,headG);
 const proxy=mesh(deformGeo(64,48),new THREE.MeshBasicMaterial({visible:false}),0,0,0,headG);
 
-/* saç kabukları */
-const shellGeo=(()=>{
-  const g=deformGeo(110,80),b=g.userData.base,idx=g.index.array,keep=[];
-  const mk=i=>{const x=b[i*3],y=b[i*3+1],z=b[i*3+2],phi=Math.atan2(x,z);return Math.max(hairMask(Math.abs(phi),y),beardMask(phi,y));};
-  const mv=new Float32Array(g.attributes.position.count);for(let i=0;i<mv.length;i++)mv[i]=mk(i);
-  for(let t=0;t<idx.length;t+=3){if(Math.max(mv[idx[t]],mv[idx[t+1]],mv[idx[t+2]])>0.003)keep.push(idx[t],idx[t+1],idx[t+2]);}
-  g.setIndex(keep);return g;
+/* saç telleri */
+const MAXS=36000,HK=6;
+const HAIR_GLSL=`
+vec3 deformG(vec3 p){float x=p.x,y=p.y,z=p.z;float sx=0.86;if(y<-0.1){float t=(-y-0.1)/0.9;sx*=1.-0.3*t*t;}
+ float X=x*sx,Y=y*1.1,Z=z*0.97;if(z<0.)Z-=0.1*z*z;if(y>0.3){float t=(y-0.3)/0.7;Y+=0.05*t*t;}
+ if(z>0.55){float w=smoothstep(-0.7,-0.3,y)*(1.-smoothstep(0.45,0.75,y));Z-=0.35*(z-0.55)*(z-0.55)*w;}
+ if(y<-0.3&&z>0.){float t=(-y-0.3)/0.7;Z+=0.12*t*t*z;}return vec3(X,Y,Z);}
+vec3 flowDir(vec3 n){vec3 g=vec3(0.,-1.,0.);vec3 tg=g-n*dot(g,n);float tl=length(tg);tg=tl>1e-4?tg/tl:vec3(0.,0.,-1.);
+ vec3 bk=vec3(0.,0.,-1.)+n*n.z;float bl=length(bk);bk=bl>1e-4?bk/bl:tg;
+ float w=max(smoothstep(0.25,0.65,n.y),smoothstep(0.15,0.55,n.z)*smoothstep(-0.05,0.25,n.y));
+ return normalize(mix(tg,bk,w)+vec3(1e-5));}
+const vec3 ISC=vec3(0.86,1.1,0.97);const vec3 NSC=vec3(0.74,1.21,0.94);
+vec3 pathP(vec3 r,vec3 n,vec3 f,vec3 err,float L,float a,float H,float t){
+ float along=L*a*pow(t,1.15);
+ vec3 q=r+f*along;
+ vec3 b=normalize(q/ISC);vec3 sp=deformG(b)+err;
+ vec3 nq=normalize(mix(n,normalize(sp/NSC),smoothstep(0.,0.12,along)));
+ float h=H*(1.-(1.-t)*(1.-t))-0.006*(1.-t);
+ vec3 hug=sp+nq*h;
+ vec3 str=q+n*h;
+ float wn=smoothstep(-0.45,-0.75,b.y)*step(b.z,0.1);
+ return mix(hug,str,wn);}
+`;
+const HAIR_VS=`
+attribute float aT;attribute float aS;attribute vec3 iRoot;attribute vec3 iN;attribute vec2 iUv;attribute vec4 iRnd;
+uniform sampler2D uLen;uniform float uMMu,uWidth;
+varying float vT,vS;varying vec3 vTan,vNrm,vVP;varying vec4 vRnd;
+${HAIR_GLSL}
+void main(){
+ vec4 lt=texture2D(uLen,iUv);float mm=lt.r*85.;
+ float L=mm*uMMu*(0.9+0.1*iRnd.x);
+ if(iRnd.y>lt.g*1.04-0.03||mm<1.1)L=0.;
+ float a=0.12+0.8*smoothstep(1.5,22.,mm);
+ float H=L*(1.-a)+a*min(L,7.*uMMu)*0.55+iRnd.z*0.8*uMMu*a;
+ vec3 n=normalize(iN);vec3 f=flowDir(n);
+ float ang=(iRnd.z-0.5)*0.8;vec3 bb=normalize(cross(n,f));f=normalize(f*cos(ang)+bb*sin(ang));
+ vec3 err=iRoot-deformG(normalize(iRoot/ISC));
+ vec3 p=pathP(iRoot,n,f,err,L,a,H,aT);
+ float t2=aT<0.99?aT+0.06:aT-0.06;vec3 p2=pathP(iRoot,n,f,err,L,a,H,t2);
+ vec3 tg=(p2-p)*(aT<0.99?1.:-1.);tg=length(tg)>1e-6?normalize(tg):n;
+ vec4 mv=modelViewMatrix*vec4(p,1.);
+ vec3 tV=normalize((modelViewMatrix*vec4(tg,0.)).xyz);
+ vec3 side=cross(tV,normalize(-mv.xyz));float sl=length(side);side=sl>1e-5?side/sl:vec3(1.,0.,0.);
+ float w=uWidth*(1.-0.82*aT)*(0.75+0.5*iRnd.w)*(0.45+0.55*smoothstep(0.,14.*uMMu,L))*step(1e-5,L);
+ mv.xyz+=side*aS*w;
+ gl_Position=projectionMatrix*mv;
+ vT=aT;vS=aS;vTan=tV;vNrm=normalize(normalMatrix*n);vVP=mv.xyz;vRnd=iRnd;
+}`;
+const HAIR_FS=`
+uniform vec3 uColA,uColB,uLightV,uSky,uGround;uniform float uGray;
+varying float vT,vS;varying vec3 vTan,vNrm,vVP;varying vec4 vRnd;
+void main(){
+ vec3 col=mix(uColA,uColB,vRnd.x);
+ if(fract(vRnd.w*7.31+vRnd.x*3.7)<uGray)col=vec3(0.80,0.79,0.76)*(0.85+0.25*vRnd.x);
+ vec3 T=normalize(vTan),N=normalize(vNrm),V=normalize(-vVP),L=normalize(uLightV);
+ float rnd=sqrt(max(0.,1.-vS*vS));
+ float nl=dot(N,L);float tl=dot(T,L);
+ float dif=max(nl,0.)*0.5+0.5*sqrt(max(0.,1.-tl*tl))*smoothstep(-0.3,0.4,nl);
+ vec3 amb=mix(uGround,uSky,clamp(N.y*0.5+0.5,0.,1.));
+ vec3 Hh=normalize(L+V);float th=dot(T,Hh);float s1=pow(sqrt(max(0.,1.-th*th)),90.)*0.3;
+ float th2=dot(T,normalize(Hh+N*0.25));float s2=pow(sqrt(max(0.,1.-th2*th2)),24.)*0.18;
+ float ao=mix(0.42,1.,smoothstep(0.,0.75,vT));
+ vec3 c=col*(amb*0.62+dif*0.78)*ao*(0.72+0.28*rnd)+(vec3(s1)+s2*col*2.2)*ao*rnd*smoothstep(-0.2,0.3,nl);
+ gl_FragColor=vec4(c,1.);
+}`;
+const HU={uLen:SU.uLen,uMMu:SU.uMMu,uWidth:{value:0.021},uColA:SU.uColA,uColB:SU.uColB,uGray:SU.uGray,
+ uLightV:{value:new THREE.Vector3()},uSky:{value:new THREE.Color(0xfff3df).multiplyScalar(0.8)},uGround:{value:new THREE.Color(0x5b4a3c).multiplyScalar(0.8)}};
+const hairGeo=(()=>{
+  const g=new THREE.InstancedBufferGeometry(),aT=[],aS=[],idx=[];
+  for(let r=0;r<HK;r++){const t=r/(HK-1);aT.push(t,t);aS.push(-1,1);}
+  for(let r=0;r<HK-1;r++){const a=r*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(HK*6),3));
+  g.setAttribute('aT',new THREE.Float32BufferAttribute(aT,1));g.setAttribute('aS',new THREE.Float32BufferAttribute(aS,1));g.setIndex(idx);
+  const iR=new Float32Array(MAXS*3),iN=new Float32Array(MAXS*3),iU=new Float32Array(MAXS*2),iD=new Float32Array(MAXS*4);
+  let seed=987654;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const p=[0,0,0],n=[0,0,0];let c=0;
+  while(c<MAXS){let x=rnd()*2-1,y=rnd()*2-1,z=rnd()*2-1;const l=Math.hypot(x,y,z);if(l>1||l<0.05)continue;x/=l;y/=l;z/=l;
+    const phi=Math.atan2(x,z),m=Math.max(hairMask(Math.abs(phi),y),beardMask(phi,y));if(m<0.004||rnd()>m)continue;
+    deform(x,y,z,p);normalAt(x,y,z,n);iR.set(p,c*3);iN.set(n,c*3);
+    iU[c*2]=(Math.atan2(z,-x)/(2*Math.PI)+1)%1;iU[c*2+1]=1-Math.acos(clamp(y,-1,1))/Math.PI;
+    iD[c*4]=rnd();iD[c*4+1]=rnd();iD[c*4+2]=rnd();iD[c*4+3]=rnd();c++;}
+  g.setAttribute('iRoot',new THREE.InstancedBufferAttribute(iR,3));g.setAttribute('iN',new THREE.InstancedBufferAttribute(iN,3));
+  g.setAttribute('iUv',new THREE.InstancedBufferAttribute(iU,2));g.setAttribute('iRnd',new THREE.InstancedBufferAttribute(iD,4));
+  g.instanceCount=24000;return g;
 })();
-const SHELL_V=`vec3 transformed=vec3(position);vU2=uv;vB=position;
-{vec3 n=normalize(normal);vec3 tg=uGrav-n*dot(uGrav,n);float tl=length(tg);tg=tl>1e-4?tg/tl:vec3(0.,0.,-1.);
-vec3 bk=vec3(0.,0.,-1.)+n*n.z;float bl=length(bk);bk=bl>1e-4?bk/bl:tg;
-vec3 f=normalize(mix(tg,bk,smoothstep(0.5,0.9,n.y))+vec3(1e-5));
-transformed+=n*uH+f*(uH*uLean+uH*uH*uSag);}`;
-const SHELL_F=`#include <color_fragment>
-{vec4 lt=texture2D(uLen,vU2);float lw=lt.r*85.*uMMu;
-vec3 q=vB*uFreq;vec3 c=floor(q);vec3 r=h33(c);
-float sl=lw*(0.78+0.27*r.x);
-if(uH>sl||r.y>lt.g*1.05-0.04)discard;
-float tt=uH/max(sl,1e-5);
-vec3 ct=c+0.5+(r-0.5)*0.45;float d=length(q-ct);
-if(d>0.6*(1.0-0.5*tt))discard;
-vec3 col=mix(uColA,uColB,r.z);
-if(h31(c+11.7)<uGray)col=vec3(0.80,0.79,0.76)*(0.82+0.3*r.z);
-float ao=mix(0.42,1.0,smoothstep(0.0,0.85,tt))*mix(0.6,1.0,smoothstep(0.0,0.05,uH));
-diffuseColor.rgb=col*ao*(1.0+0.22*tt);}`;
-const shells=[];
-function buildShells(n){
-  shells.forEach(s=>{headG.remove(s);s.material.dispose();});shells.length=0;
-  for(let i=1;i<=n;i++){
-    const m=new THREE.MeshLambertMaterial({color:0xffffff});m.userData.uH={value:0};
-    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,SU,{uH:m.userData.uH});
-      sh.vertexShader='uniform float uH,uSag,uLean;uniform vec3 uGrav;varying vec2 vU2;varying vec3 vB;\n'+sh.vertexShader.replace('#include <begin_vertex>',SHELL_V);
-      sh.fragmentShader='uniform sampler2D uLen;uniform float uH,uFreq,uMMu,uGray;uniform vec3 uColA,uColB;varying vec2 vU2;varying vec3 vB;\n'+GLSL_HASH+sh.fragmentShader.replace('#include <color_fragment>',SHELL_F);};
-    const s=new THREE.Mesh(shellGeo,m);s.userData.f=(i/n)**2;s.renderOrder=1+i;headG.add(s);shells.push(s);
-  }
-  setShellMax(curMax,true);
-}
-let curMax=40,shellMaxSet=-1;
-function setShellMax(mx,force){
-  if(!force&&Math.abs(mx-shellMaxSet)<Math.max(0.6,shellMaxSet*0.06))return;
-  shellMaxSet=mx;const h=Math.max(0.6,mx)*1.04*MM;
-  shells.forEach(s=>{s.material.userData.uH.value=h*s.userData.f;s.visible=mx>0.15;});
-}
+const hairMesh=new THREE.Mesh(hairGeo,new THREE.ShaderMaterial({uniforms:HU,vertexShader:HAIR_VS,fragmentShader:HAIR_FS,side:THREE.DoubleSide}));
+hairMesh.frustumCulled=false;headG.add(hairMesh);
+const HAIRN=[12000,19000,30000];
+function buildHair(q){hairGeo.instanceCount=HAIRN[q];}
 
 /* yüz */
 const V3=(a)=>new THREE.Vector3(a[0],a[1],a[2]);
@@ -534,7 +580,7 @@ function updateParts(dt){
 
 /* ---------------- müşteri kurulumu ---------------- */
 let C=null,startMean={},keepWarned=0,keepCut=0;
-function densOf(k){const b=C.beard==='none'?0:C.beard==='mustache'?MU[k]:BM[k];return Math.max(HM[k],b);}
+function densOf(k){const b=C.beard==='none'?0:C.beard==='mustache'?MU[k]:C.beard==='stubble'?BM[k]*0.6:BM[k];return Math.max(HM[k],b);}
 function startLen(k){
   const y=SY[k],ap=SA[k],s=C.start;
   if(ZN[k]===5)return s.sakal;
@@ -560,7 +606,7 @@ function setupCustomer(restore){
   const st=zoneStats(true);startMean={};for(const z in st)startMean[z]=st[z].mean;
   if(!ok){startMean={};const s0=zoneStats(true);for(const z in s0)startMean[z]=s0[z].mean;}
   S.startMean=ok&&S.startMean?S.startMean:startMean;startMean=S.startMean;
-  keepCut=0;keepWarned=0;curMax=maxLen();setShellMax(curMax,true);
+  keepCut=0;keepWarned=0;
   renderCard();
 }
 function maxLen(){let m=0;for(const k of hairIdx)if(texData[k*4+1]>12&&LEN[k]>m)m=LEN[k];return m;}
@@ -641,11 +687,14 @@ function brush(px,py,pz,n,dir,k){
   if(dir){flowOf(n.x,n.y,n.z,_f);const ag=-(dir.x*_f[0]+dir.y*_f[1]+dir.z*_f[2]);eff=(0.3+0.7*sstep(-0.2,0.7,ag))*k;}else eff=k;
   let rem=0,sp=0;const keep=C.keep.includes('sakal');
   for(let t=0;t<hairIdx.length;t++){const kk=hairIdx[t],i3=kk*3;
-    const dx=TP[i3]-px;if(dx>R||dx<-R)continue;const dy=TP[i3+1]-py;if(dy>R||dy<-R)continue;const dz=TP[i3+2]-pz;if(dz>R||dz<-R)continue;
-    const d2=dx*dx+dy*dy+dz*dz;if(d2>R2)continue;
-    if(TN[i3]*n.x+TN[i3+1]*n.y+TN[i3+2]*n.z<0.35)continue;
     const L=LEN[kk];if(L<=g)continue;
-    const cut=(L-g)*Math.min(1,eff*sstep(R2,R2*0.3,d2));if(cut<0.01)continue;
+    const al=L*MM*(0.12+0.8*sstep(1.5,22,L)),RX=R+al;
+    const dx=px-TP[i3];if(dx>RX||dx<-RX)continue;const dy=py-TP[i3+1];if(dy>RX||dy<-RX)continue;const dz=pz-TP[i3+2];if(dz>RX||dz<-RX)continue;
+    if(TN[i3]*n.x+TN[i3+1]*n.y+TN[i3+2]*n.z<0.35)continue;
+    let s=0;if(al>1e-4){s=clamp((dx*TF[i3]+dy*TF[i3+1]+dz*TF[i3+2])/al,0,1);}
+    const ex=dx-TF[i3]*al*s,ey=dy-TF[i3+1]*al*s,ez=dz-TF[i3+2]*al*s,d2=ex*ex+ey*ey+ez*ez;if(d2>R2)continue;
+    const tg=Math.max(g,s*L);if(L<=tg)continue;
+    const cut=(L-tg)*Math.min(1,eff*sstep(R2,R2*0.3,d2));if(cut<0.01)continue;
     LEN[kk]=L-cut;wr(kk);const dn=texData[kk*4+1]/255;rem+=cut*dn;
     if(keep&&ZN[kk]===5&&dn>0.3)keepCut+=cut;
     if(dn>0.3&&cut>0.35&&sp<10&&Math.random()<0.03*Math.min(cut,8)){spawnHair(kk,cut);sp++;}
@@ -713,7 +762,7 @@ function tick(f=1700){const a=ac();if(!a)return;const o=a.createOscillator(),g=a
 /* ---------------- arayüz ---------------- */
 let toastT=0,sayT=0;
 function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2400);}
-function say(t,ms=3200){const el=$('#say');el.textContent=t;el.hidden=false;clearTimeout(sayT);sayT=setTimeout(()=>el.hidden=true,ms);}
+function say(t,ms=3200){const el=$('#say');el.textContent=t;el.style.top=($('#req').getBoundingClientRect().bottom+14)+'px';el.hidden=false;clearTimeout(sayT);sayT=setTimeout(()=>el.hidden=true,ms);}
 const ICON={
  el:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 16a10 10 0 0 1 17-7"/><path d="M23 4v5h-5"/><path d="M26 16a10 10 0 0 1-17 7"/><path d="M9 28v-5h5"/></svg>',
  makine:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="11" y="9" width="10" height="20" rx="4"/><path d="M9 4h14v5H9z"/><path d="M11 4v-1M14 4v-1M17 4v-1M20 4v-1"/></svg>',
@@ -768,7 +817,7 @@ function openSettings(){
   <button class="btn" id="resetCust">Bu müşteriyi baştan al</button>
   <button class="btn red" id="closeSet">Kapat</button>`);
   document.querySelectorAll('.seg').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=s.dataset.k;S[k]=+b.dataset.v;s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
-    if(k==='q'){resize();buildShells(QUAL[S.q].sh);}if(k==='snd'&&!S.snd)motorStop();if(k==='snd'&&S.snd&&power)motorStart();saveNow();}));
+    if(k==='q'){resize();buildHair(S.q);}if(k==='snd'&&!S.snd)motorStop();if(k==='snd'&&S.snd&&power)motorStart();saveNow();}));
   $('#closeSet').onclick=closeModal;$('#howBtn').onclick=tutorial;
   $('#resetCust').onclick=()=>{S.len=null;S.startMean=null;setupCustomer(false);closeModal();saveNow();};
 }
@@ -806,17 +855,17 @@ function frame(now){
   updTool(dt);updFace(dt,t);updateParts(dt);
   if(partsDirty){parts.instanceMatrix.needsUpdate=true;partsDirty=false;}
   if(texDirty){lenTex.needsUpdate=true;texDirty=false;}
-  maxT+=dt;if(maxT>0.35){maxT=0;curMax=maxLen();setShellMax(curMax);}
   cardT+=dt;if(cardT>0.5){cardT=0;updateCard();}
   if(saveDirty){saveTimer+=dt;if(saveTimer>4){saveTimer=0;saveNow();}}
   const pt=scene.userData.pole;if(pt)pt.offset.y=(t*0.25)%1;
   const ck=scene.userData.clock;if(ck){const d=new Date();ck.hh.rotation.z=-((d.getHours()%12)+d.getMinutes()/60)/12*Math.PI*2;ck.mh.rotation.z=-(d.getMinutes()+d.getSeconds()/60)/60*Math.PI*2;}
+  HU.uLightV.value.copy(key.position).normalize().transformDirection(camera.matrixWorldInverse);
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
 
 /* ---------------- başlat ---------------- */
-resize();buildShells(QUAL[S.q].sh);setupCustomer(true);buildGuard();renderTools();renderGuards();money();
+resize();buildHair(S.q);setupCustomer(true);buildGuard();renderTools();renderGuards();money();
 custG.updateMatrixWorld(true);
 requestAnimationFrame(frame);
 if(!S.tut)tutorial();else setTimeout(()=>say(C.say,5200),600);
