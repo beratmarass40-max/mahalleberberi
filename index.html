@@ -248,6 +248,7 @@ const lenTex=new THREE.DataTexture(texData,T,T,THREE.RGBAFormat);
 lenTex.wrapS=THREE.RepeatWrapping;lenTex.wrapT=THREE.ClampToEdgeWrapping;
 lenTex.magFilter=lenTex.minFilter=THREE.LinearFilter;lenTex.generateMipmaps=false;lenTex.needsUpdate=true;
 let texDirty=false;
+const NZ=(()=>{const a=new Float32Array(NT);let sd=424242;for(let k=0;k<NT;k++){sd=sd*16807%2147483647;a[k]=sd/1073741823.5-1;}return a;})();
 const WET=new Float32Array(NT),COMB=new Float32Array(NT),LIFT=new Float32Array(NT),DX=new Float32Array(NT),DY=new Float32Array(NT),DZ=new Float32Array(NT);
 const dirData=new Uint8Array(NT*4);for(let k=0;k<NT;k++){dirData[k*4]=dirData[k*4+1]=dirData[k*4+2]=128;}
 const dirTex=new THREE.DataTexture(dirData,T,T,THREE.RGBAFormat);
@@ -770,7 +771,7 @@ function brush(px,py,pz,n,dir,k,o){
     let s=0;if(al>1e-4){s=clamp((dx*fx+dy*fy+dz*fz)/al,0,1);}
     const ex=dx-fx*al*s,ey=dy-fy*al*s,ez=dz-fz*al*s,d2=ex*ex+ey*ey+ez*ez;if(d2>RR2)continue;
     let gg=g;
-    if(scis){const c=COMB[kk],wt=WET[kk];if(Math.random()<0.4*(1-c))continue;const sig=0.24*(1-c)+0.07*(1-wt)*c+0.015;gg=g*(1+sig*(Math.random()*2-1));}
+    if(scis){const c=COMB[kk],wt=WET[kk];if(Math.random()<0.4*(1-c))continue;const sig=0.2*(1-c)+0.06*(1-wt)*c+0.012;gg=g*(1+sig*NZ[kk]);}
     const tg=Math.max(gg,s*L);if(L<=tg)continue;
     const cut=(L-tg)*Math.min(1,eff*sstep(RR2,RR2*(scis?0.5:0.3),d2));if(cut<0.01)continue;
     LEN[kk]=L-cut;wr(kk);const dn=texData[kk*4+1]/255;rem+=cut*dn;
@@ -1029,7 +1030,7 @@ function frame(now){
   updTool(dt);updFace(dt,t);updateParts(dt);
   if(partsDirty){parts.instanceMatrix.needsUpdate=true;partsDirty=false;}
   decT+=dt;if(decT>0.5){const st=decT;decT=0;let ch=false;
-    for(const k of hairIdx){if(WET[k]>0||COMB[k]>0||LIFT[k]>0){WET[k]=Math.max(0,WET[k]-st/300);COMB[k]=Math.max(0,COMB[k]-st/45);LIFT[k]=Math.max(0,LIFT[k]-st/150);wrW(k);ch=true;}}
+    for(const k of hairIdx){if(WET[k]>0||COMB[k]>0||LIFT[k]>0){WET[k]=Math.max(0,WET[k]-st/300);COMB[k]=Math.max(0,COMB[k]-st/120);LIFT[k]=Math.max(0,LIFT[k]-st/150);wrW(k);ch=true;}}
     if(ch){texDirty=true;dirDirty=true;}}
   if(texDirty){lenTex.needsUpdate=true;texDirty=false;}
   if(dirDirty){dirTex.needsUpdate=true;dirDirty=false;}
