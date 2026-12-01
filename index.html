@@ -157,11 +157,11 @@ const T=256,NT=T*T,MM=1/95,HEADY=12.6;
 const GUARDS=[
  {n:'0',mm:0.8,c:'#9aa0a6'},{n:'0.5',mm:1.5,c:'#d9d1c3'},{n:'1',mm:3,c:'#e05a47'},{n:'1.5',mm:4.5,c:'#ec8b4a'},
  {n:'2',mm:6,c:'#e8c14a'},{n:'3',mm:10,c:'#7cc56b'},{n:'4',mm:13,c:'#4fb0c6'},{n:'6',mm:19,c:'#6b7fe0'},{n:'8',mm:25,c:'#a66be0'}];
-const gmm=n=>{const v=String(n);return v[0]==='m'?+v.slice(1):GUARDS.find(g=>g.n===v).mm;};
-const reqLabel=n=>{const v=String(n);return v[0]==='m'?'makas '+v.slice(1)+' mm':v+' numara';};
+const gmm=n=>{const v=String(n);return v==='u'?0:v[0]==='m'?+v.slice(1):GUARDS.find(g=>g.n===v).mm;};
+const reqLabel=n=>{const v=String(n);return v==='u'?'ustura (sinekkaydı)':v[0]==='m'?'makas '+v.slice(1)+' mm':v+' numara';};
 const SLEN=[10,15,20,25,30,35,40,45,50];
-const ZK=['','ust','yanUst','yanAlt','ense','sakal'];
-const ZNAME={ust:'Üst',yanUst:'Yanların üstü',yanAlt:'Yanlar',ense:'Ense',sakal:'Sakal'};
+const ZK=['','ust','yanUst','yanAlt','ense','sakal','biyik'];
+const ZNAME={ust:'Üst',yanUst:'Yanların üstü',yanAlt:'Yanlar',ense:'Ense',sakal:'Sakal',biyik:'Bıyık'};
 const CUSTOMERS=[
  {name:'Emre',desc:'Üniversite öğrencisi',skin:0xe2ad86,hairA:0x24170f,hairB:0x3e2819,gray:0,beard:'stubble',cape:0x22344d,
   start:{ust:50,yanUst:30,yanAlt:27,ense:27,sakal:0.7},req:{yanAlt:1,ense:1,yanUst:2,ust:'m35'},keep:[],
@@ -172,9 +172,12 @@ const CUSTOMERS=[
  {name:'Selim Bey',desc:'Avukat, klasik kesim sever',skin:0xe6b48f,hairA:0x2b1b12,hairB:0x47301f,gray:0.08,beard:'none',cape:0x2b2b33,
   start:{ust:56,yanUst:38,yanAlt:33,ense:33,sakal:0},req:{ust:'m45',yanUst:'m25',yanAlt:'m20',ense:'m15'},keep:[],noClipper:1,dry:1,
   say:'Klasik kesim lütfen, makine istemem. Üst 4,5 santim, yanların üstü 2,5, yanlar 2, ense 1,5 santim. Fönünü de çek, ıslak çıkmayayım.'},
- {name:'Muhtar Rıza Bey',desc:'Mahallenin muhtarı',skin:0xcd946e,hairA:0x17120f,hairB:0x2a221d,gray:0.22,beard:'mustache',cape:0x2c3b2a,
-  start:{ust:44,yanUst:27,yanAlt:24,ense:24,sakal:13},req:{ust:'m30',yanUst:4,yanAlt:4,ense:2},keep:['sakal'],
-  say:'Üstü makasla 3 santim kalsın, yanlar 4, ense 2 numara. Bıyığa sakın dokunma, 30 yıllık bıyık o!'},
+ {name:'Muhtar Rıza Bey',desc:'Mahallenin muhtarı',skin:0xcd946e,hairA:0x17120f,hairB:0x2a221d,gray:0.22,beard:'mstub',cape:0x2c3b2a,
+  start:{ust:44,yanUst:27,yanAlt:24,ense:24,sakal:2.5,biyik:13},req:{ust:'m30',yanUst:4,yanAlt:4,ense:2,sakal:'u'},keep:['biyik'],
+  say:'Üstü makasla 3 santim kalsın, yanlar 4, ense 2 numara. Yanakları ustura ile temizle ama bıyığa sakın dokunma, 30 yıllık bıyık o!'},
+ {name:'Kemal Usta',desc:'Pazarın manavı',skin:0xc98d68,hairA:0x2e2620,hairB:0x5a514a,gray:0.35,beard:'full',cape:0x3b2c22,
+  start:{ust:24,yanUst:20,yanAlt:18,ense:18,sakal:9},req:{ust:3,yanUst:3,yanAlt:2,ense:2,sakal:'u',biyik:'u'},keep:[],
+  say:'Saçlar 3 numara, yanlar ve ense 2. Sakalı da bıyığıyla beraber sinekkaydı tıraş et, düğüne gidiyorum!'},
  {name:'Burak',desc:'Yarın askere gidiyor',skin:0xe9b590,hairA:0x3a2313,hairB:0x5b3a1f,gray:0,beard:'none',cape:0x22344d,
   start:{ust:36,yanUst:29,yanAlt:27,ense:27,sakal:0},req:{ust:0,yanUst:0,yanAlt:0,ense:0},keep:[],
   say:'Usta yarın askerim. Her yeri sıfır numara, tertemiz olsun.'}];
@@ -239,7 +242,7 @@ const TP=new Float32Array(NT*3),TN=new Float32Array(NT*3),TF=new Float32Array(NT
       deform(x,y,z,p);normalAt(x,y,z,n);TP.set(p,k*3);TN.set(n,k*3);TF.set(flowOf(n[0],n[1],n[2],[0,0,0]),k*3);
       const phi=Math.atan2(x,z),ap=Math.abs(phi);
       HM[k]=hairMask(ap,y);BM[k]=beardMask(phi,y);MU[k]=BM[k]*mustacheW(ap,y);
-      ZN[k]=zoneOf(ap,y,HM[k],BM[k]);SY[k]=y;SA[k]=ap;}}
+      ZN[k]=zoneOf(ap,y,HM[k],BM[k]);if(ZN[k]===5&&MU[k]>0.5)ZN[k]=6;SY[k]=y;SA[k]=ap;}}
 }
 const hairIdx=(()=>{const a=[];for(let k=0;k<NT;k++)if(HM[k]>0.005||BM[k]>0.005)a.push(k);return Int32Array.from(a);})();
 const LEN=new Float32Array(NT);
@@ -248,6 +251,12 @@ const lenTex=new THREE.DataTexture(texData,T,T,THREE.RGBAFormat);
 lenTex.wrapS=THREE.RepeatWrapping;lenTex.wrapT=THREE.ClampToEdgeWrapping;
 lenTex.magFilter=lenTex.minFilter=THREE.LinearFilter;lenTex.generateMipmaps=false;lenTex.needsUpdate=true;
 let texDirty=false;
+const skinIdx=(()=>{const a=[];for(let k=0;k<NT;k++)if(HM[k]>0.005||BM[k]>0.005||(SY[k]<0.25&&SY[k]>-0.99&&SA[k]<1.75))a.push(k);return Int32Array.from(a);})();
+const FOAM=new Float32Array(NT),SOFT=new Float32Array(NT),NICK=new Float32Array(NT),IRR=new Float32Array(NT);
+const fxData=new Uint8Array(NT*4);const fxTex=new THREE.DataTexture(fxData,T,T,THREE.RGBAFormat);
+fxTex.wrapS=THREE.RepeatWrapping;fxTex.wrapT=THREE.ClampToEdgeWrapping;fxTex.magFilter=fxTex.minFilter=THREE.LinearFilter;fxTex.generateMipmaps=false;fxTex.needsUpdate=true;
+let fxDirty=false;
+const wrF=k=>{const i=k*4;fxData[i]=FOAM[k]*255|0;fxData[i+1]=SOFT[k]*255|0;fxData[i+2]=NICK[k]*255|0;fxData[i+3]=IRR[k]*255|0;};
 const NZ=(()=>{const a=new Float32Array(NT);let sd=424242;for(let k=0;k<NT;k++){sd=sd*16807%2147483647;a[k]=sd/1073741823.5-1;}return a;})();
 const WET=new Float32Array(NT),COMB=new Float32Array(NT),LIFT=new Float32Array(NT),DX=new Float32Array(NT),DY=new Float32Array(NT),DZ=new Float32Array(NT);
 const dirData=new Uint8Array(NT*4);for(let k=0;k<NT;k++){dirData[k*4]=dirData[k*4+1]=dirData[k*4+2]=128;}
@@ -401,12 +410,18 @@ function deformGeo(seg1,seg2){
 }
 const headMat=skinMat.clone();
 headMat.onBeforeCompile=sh=>{
-  sh.uniforms.uLen=SU.uLen;sh.uniforms.uHairCol=SU.uHairCol;
+  sh.uniforms.uLen=SU.uLen;sh.uniforms.uHairCol=SU.uHairCol;sh.uniforms.uFx={value:fxTex};
   sh.vertexShader='varying vec2 vU2;varying vec3 vB;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvU2=uv;vB=position;');
-  sh.fragmentShader='uniform sampler2D uLen;uniform vec3 uHairCol;varying vec2 vU2;varying vec3 vB;\n'+GLSL_HASH+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  sh.fragmentShader='uniform sampler2D uLen,uFx;uniform vec3 uHairCol;varying vec2 vU2;varying vec3 vB;\n'+GLSL_HASH+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   vec4 lt=texture2D(uLen,vU2);float mm=lt.r*85.;float sp=h31(floor(vB*170.));
   float s=lt.g*(0.05+0.6*smoothstep(0.6,5.,mm))*(0.55+0.9*sp);
-  diffuseColor.rgb=mix(diffuseColor.rgb,uHairCol*0.7,clamp(s,0.,0.88))*(1.-0.18*lt.b*lt.g);`);
+  diffuseColor.rgb=mix(diffuseColor.rgb,uHairCol*0.7,clamp(s,0.,0.88))*(1.-0.18*lt.b*lt.g);
+  vec4 fx=texture2D(uFx,vU2);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.93,0.42,0.38),fx.a*0.5);
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.08,0.94,0.92),fx.g*0.5);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.62,0.04,0.04),smoothstep(0.25,0.6,fx.b));
+  float bub=h31(floor(vB*55.))*0.55+h31(floor(vB*21.))*0.45;
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.0,1.0,0.98)*(0.84+0.2*bub),smoothstep(0.12,0.45,fx.r));`);
 };
 const headMesh=mesh(deformGeo(128,96),headMat,0,0,0,headG);
 const proxy=mesh(deformGeo(64,48),new THREE.MeshBasicMaterial({visible:false}),0,0,0,headG);
@@ -436,14 +451,16 @@ vec3 pathP(vec3 r,vec3 n,vec3 f,vec3 err,float L,float a,float H,float t){
 `;
 const HAIR_VS=`
 attribute float aT;attribute float aS;attribute vec3 iRoot;attribute vec3 iN;attribute vec2 iUv;attribute vec4 iRnd;
-uniform sampler2D uLen,uDir;uniform float uMMu,uWidth;
-varying float vT,vS,vWet;varying vec3 vTan,vNrm,vVP;varying vec4 vRnd;
+uniform sampler2D uLen,uDir,uFx;uniform float uMMu,uWidth;
+varying float vT,vS,vWet,vFoam;varying vec3 vTan,vNrm,vVP;varying vec4 vRnd;
 ${HAIR_GLSL}
 void main(){
  vec4 lt=texture2D(uLen,iUv);float mm=lt.r*85.;
  vec4 od=texture2D(uDir,iUv);vec3 ov=od.rgb*2.-1.;float ow=length(ov);float lift=od.a;float wet=lt.b;float comb=lt.a;
  float L=mm*uMMu*(0.9+0.1*iRnd.x);
+ float foam=texture2D(uFx,iUv).r;
  if(iRnd.y>lt.g*1.04-0.03||mm<1.1)L=0.;
+ L*=1.-0.75*smoothstep(0.15,0.6,foam);
  float a=0.12+0.8*smoothstep(1.5,22.,mm);
  a=mix(a,min(a+0.3,0.96),wet)*(1.-0.75*lift);
  float H=L*(1.-a)+a*min(L,7.*uMMu)*0.55+iRnd.z*0.8*uMMu*a;
@@ -461,15 +478,15 @@ void main(){
  float w=uWidth*(1.-0.82*aT)*(0.75+0.5*iRnd.w)*(0.45+0.55*smoothstep(0.,14.*uMMu,L))*step(1e-5,L);
  mv.xyz+=side*aS*w;
  gl_Position=projectionMatrix*mv;
- vT=aT;vS=aS;vWet=wet;vTan=tV;vNrm=normalize(normalMatrix*n);vVP=mv.xyz;vRnd=iRnd;
+ vT=aT;vS=aS;vWet=wet;vFoam=foam;vTan=tV;vNrm=normalize(normalMatrix*n);vVP=mv.xyz;vRnd=iRnd;
 }`;
 const HAIR_FS=`
 uniform vec3 uColA,uColB,uLightV,uSky,uGround;uniform float uGray;
-varying float vT,vS,vWet;varying vec3 vTan,vNrm,vVP;varying vec4 vRnd;
+varying float vT,vS,vWet,vFoam;varying vec3 vTan,vNrm,vVP;varying vec4 vRnd;
 void main(){
  vec3 col=mix(uColA,uColB,vRnd.x);
  if(fract(vRnd.w*7.31+vRnd.x*3.7)<uGray)col=vec3(0.80,0.79,0.76)*(0.85+0.25*vRnd.x);
- col*=mix(1.,0.55,vWet);
+ col*=mix(1.,0.55,vWet);col=mix(col,vec3(0.95),smoothstep(0.15,0.55,vFoam));
  vec3 T=normalize(vTan),N=normalize(vNrm),V=normalize(-vVP),L=normalize(uLightV);
  float rnd=sqrt(max(0.,1.-vS*vS));
  float nl=dot(N,L);float tl=dot(T,L);
@@ -481,7 +498,7 @@ void main(){
  vec3 c=col*(amb*0.62+dif*0.78)*ao*(0.72+0.28*rnd)+(vec3(s1)+s2*col*2.2)*ao*rnd*smoothstep(-0.2,0.3,nl);
  gl_FragColor=vec4(c,1.);
 }`;
-const HU={uLen:SU.uLen,uDir:{value:dirTex},uMMu:SU.uMMu,uWidth:{value:0.021},uColA:SU.uColA,uColB:SU.uColB,uGray:SU.uGray,
+const HU={uLen:SU.uLen,uDir:{value:dirTex},uFx:{value:fxTex},uMMu:SU.uMMu,uWidth:{value:0.021},uColA:SU.uColA,uColB:SU.uColB,uGray:SU.uGray,
  uLightV:{value:new THREE.Vector3()},uSky:{value:new THREE.Color(0xfff3df).multiplyScalar(0.8)},uGround:{value:new THREE.Color(0x5b4a3c).multiplyScalar(0.8)}};
 const hairGeo=(()=>{
   const g=new THREE.InstancedBufferGeometry(),aT=[],aS=[],idx=[];
@@ -601,13 +618,51 @@ const T3={makine:tool};let scBlades=null;
   T3.fon=fn;
 }
 
+/* sakal aletleri */
+let towelMesh;
+{
+  const steel=pho(0xd5d9de,130,0xffffff),dark=pho(0x1c1c1f,50,0x555555);
+  const tr=new THREE.Group();tr.scale.setScalar(0.72);scene.add(tr);tr.visible=false;
+  const tb=new THREE.Group();tb.position.set(0,0,0.18);tb.scale.set(1.1,1,0.8);tr.add(tb);
+  cyl(0.14,0.17,1.35,dark,0,0.8,0,tb);mesh(new THREE.SphereGeometry(0.14,12,8),dark,0,1.48,0,tb);
+  cyl(0.18,0.18,0.05,pho(0x2f7d3a,60),0,0.3,0,tb);
+  box(0.34,0.12,0.18,dark,0,0.05,0.12,tr);box(0.32,0.05,0.04,steel,0,0,0.03,tr);
+  for(let i=0;i<10;i++)box(0.018,0.05,0.025,steel,-0.15+i*0.033,-0.02,0.01,tr);
+  T3.trimmer=tr;
+  const br=new THREE.Group();br.scale.setScalar(0.72);scene.add(br);br.visible=false;
+  const h1=cyl(0.15,0.19,0.6,pho(0x6b3a1e,50),0,0,0.75,br);h1.rotation.x=Math.PI/2;
+  const h2=cyl(0.2,0.2,0.06,steel,0,0,0.43,br);h2.rotation.x=Math.PI/2;
+  const bri=cyl(0.2,0.27,0.38,lam(0x8a6a4a),0,0,0.2,br);bri.rotation.x=Math.PI/2;
+  const fm=mesh(new THREE.SphereGeometry(0.29,14,10),lam(0xfbfbf7),0,0,0.02,br);fm.scale.z=0.55;
+  T3.kopuk=br;
+  const rz=new THREE.Group();rz.scale.setScalar(0.72);scene.add(rz);rz.visible=false;
+  const bl=box(0.95,0.22,0.02,steel,0.1,0.11,0.02,rz);bl.rotation.x=-0.25;
+  box(0.95,0.02,0.03,pho(0xffffff,200,0xffffff),0.1,0.0,0.0,rz);
+  const hd=box(1.0,0.13,0.07,pho(0x111111,80,0x666666),-0.7,0.22,0.08,rz);hd.rotation.z=0.35;
+  mesh(new THREE.CylinderGeometry(0.045,0.045,0.1,10),steel,-0.36,0.18,0.04,rz).rotation.x=Math.PI/2;
+  T3.ustura=rz;
+  const kl=new THREE.Group();kl.scale.setScalar(0.5);scene.add(kl);kl.visible=false;
+  const kb=cyl(0.42,0.42,1.3,new THREE.MeshPhongMaterial({color:0xe6f09a,transparent:true,opacity:0.75,shininess:90}),0,0,-0.95,kl);kb.rotation.x=Math.PI/2;
+  const kn=cyl(0.14,0.3,0.3,new THREE.MeshPhongMaterial({color:0xe6f09a,transparent:true,opacity:0.75}),0,0,-0.15,kl);kn.rotation.x=Math.PI/2;
+  const kc=cyl(0.15,0.15,0.2,lam(0x2f7d3a),0,0,0.02,kl);kc.rotation.x=Math.PI/2;
+  T3.kolonya=kl;
+  const g=deformGeo(56,40),b=g.userData.base,pa=g.attributes.position,na=g.attributes.normal,idx=g.index.array,keep=[];
+  const mv=new Float32Array(pa.count);
+  for(let i=0;i<pa.count;i++){const x=b[i*3],y=b[i*3+1],z=b[i*3+2],phi=Math.atan2(x,z);mv[i]=(Math.abs(phi)<1.45&&y<-0.05&&y>-0.97)?1:0;
+    const o=0.09+0.02*Math.sin(i*1.7);pa.setXYZ(i,pa.getX(i)+na.getX(i)*o,pa.getY(i)+na.getY(i)*o,pa.getZ(i)+na.getZ(i)*o);}
+  for(let t=0;t<idx.length;t+=3)if(mv[idx[t]]&&mv[idx[t+1]]&&mv[idx[t+2]])keep.push(idx[t],idx[t+1],idx[t+2]);
+  g.setIndex(keep);g.computeVertexNormals();
+  const tt=ctex(128,128,(c,w,h)=>{c.fillStyle='#f6f3ec';c.fillRect(0,0,w,h);for(let i=0;i<1400;i++){c.fillStyle=Math.random()<0.5?'#e4dfd4':'#ffffff';c.fillRect(Math.random()*w,Math.random()*h,2,2);}c.fillStyle='#d8cfc0';for(let y=0;y<h;y+=16)c.fillRect(0,y,w,2);},[3,3]);
+  towelMesh=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:tt,side:THREE.DoubleSide}));towelMesh.visible=false;headG.add(towelMesh);
+}
+
 /* buhar ve hava parçacıkları */
 function makeFx(n,color,size,op){
   const pos=new Float32Array(n*3).fill(-999),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const m=new THREE.Points(g,new THREE.PointsMaterial({color,size,transparent:true,opacity:op,depthWrite:false}));m.frustumCulled=false;scene.add(m);
   return{m,pos,vel:new Float32Array(n*3),life:new Float32Array(n),n,h:0};
 }
-const mist=makeFx(360,0xe4f4ff,0.05,0.75),air=makeFx(240,0xffffff,0.07,0.22);
+const mist=makeFx(360,0xe4f4ff,0.05,0.75),air=makeFx(240,0xffffff,0.07,0.22),steam=makeFx(200,0xffffff,0.12,0.25),drops=makeFx(160,0xf1f5b8,0.06,0.85);
 function fxEmit(fx,from,to,count,spread,speedT){
   for(let c=0;c<count;c++){const i=fx.h;fx.h=(fx.h+1)%fx.n;
     const tx=to.x+(Math.random()-0.5)*spread,ty=to.y+(Math.random()-0.5)*spread,tz=to.z+(Math.random()-0.5)*spread;
@@ -653,15 +708,16 @@ function updateParts(dt){
 }
 
 /* ---------------- müşteri kurulumu ---------------- */
-let C=null,startMean={},keepWarned=0,keepCut=0,burns=0,usedClipper=false,hinted={},heat=0,dirDirty=false;
-function densOf(k){const b=C.beard==='none'?0:C.beard==='mustache'?MU[k]:C.beard==='stubble'?BM[k]*0.6:BM[k];return Math.max(HM[k],b);}
+let C=null,startMean={},keepWarned=0,keepCut=0,burns=0,usedClipper=false,hinted={},heat=0,dirDirty=false,nicks=0,coloDone=false,towelT=0;const UPG={};
+function densOf(k){const b=C.beard==='none'?0:C.beard==='mustache'?MU[k]:C.beard==='mstub'?Math.max(MU[k],BM[k]*0.75):C.beard==='stubble'?BM[k]*0.6:BM[k];return Math.max(HM[k],b);}
 function startLen(k){
   const y=SY[k],ap=SA[k],s=C.start;
-  if(ZN[k]===5)return s.sakal;
+  if(ZN[k]===6&&s.biyik!=null)return s.biyik;
+  if(ZN[k]>=5)return s.sakal;
   let L=lerp(s.yanAlt,s.yanUst,sstep(0.0,0.3,y));L=lerp(L,s.ust,sstep(0.4,0.7,y));
   const back=sstep(2.0,2.5,ap)*(1-sstep(0.1,0.35,y));L=lerp(L,s.ense,back);
   const bm=C.beard==='none'?0:C.beard==='mustache'?MU[k]:BM[k];
-  if(bm>HM[k])L=s.sakal;
+  if(bm>HM[k])L=(MU[k]>0.5&&s.biyik!=null)?s.biyik:s.sakal;
   const x=TP[k*3],yy=TP[k*3+1],z=TP[k*3+2];
   return L*(1+0.1*Math.sin(x*6.1+1.3)*Math.cos(yy*5.3)+0.06*Math.sin(z*9.7+yy*4.1));
 }
@@ -680,7 +736,8 @@ function setupCustomer(restore){
   const st=zoneStats(true);startMean={};for(const z in st)startMean[z]=st[z].mean;
   if(!ok){startMean={};const s0=zoneStats(true);for(const z in s0)startMean[z]=s0[z].mean;}
   S.startMean=ok&&S.startMean?S.startMean:startMean;startMean=S.startMean;
-  keepCut=0;keepWarned=0;burns=0;usedClipper=false;hinted={};heat=0;
+  keepCut=0;keepWarned=0;burns=0;usedClipper=false;hinted={};heat=0;nicks=0;coloDone=false;
+  FOAM.fill(0);SOFT.fill(0);NICK.fill(0);IRR.fill(0);for(const k of skinIdx)wrF(k);fxTex.needsUpdate=true;
   WET.fill(0);COMB.fill(0);LIFT.fill(0);DX.fill(0);DY.fill(0);DZ.fill(0);for(const k of hairIdx)wrW(k);dirTex.needsUpdate=true;
   renderCard();
 }
@@ -753,14 +810,14 @@ canvas.addEventListener('pointermove',e=>{
 function endPtr(e){ptrs.delete(e.pointerId);if(ptrs.size===0){mode=null;stopCut();}else if(mode==='multi'&&ptrs.size===1){mode='none';}}
 canvas.addEventListener('pointerup',endPtr);canvas.addEventListener('pointercancel',endPtr);
 canvas.addEventListener('wheel',e=>{e.preventDefault();cam.tdist=clamp(cam.tdist*(1+e.deltaY*0.001),2.2,10);},{passive:false});
-function stopCut(){cutting=false;prevHit=null;toolContact=false;motorLoad(0);voice(null);$('#readout').hidden=true;}
+function stopCut(){cutting=false;prevHit=null;toolContact=false;motorLoad(0);voice(null);$('#readout').hidden=true;if(towelMesh&&towelMesh.visible){towelMesh.visible=false;}}
 
 /* ---------------- kesim ---------------- */
 const R=0.2,R2=R*R;const _f=[0,0,0];
 function brush(px,py,pz,n,dir,k,o){
-  const scis=!!o,g=scis?o.g:GUARDS[gi].mm,RR=scis?o.R:R,RR2=RR*RR;let eff;
-  if(scis)eff=1;else if(dir){flowOf(n.x,n.y,n.z,_f);const ag=-(dir.x*_f[0]+dir.y*_f[1]+dir.z*_f[2]);eff=(0.3+0.7*sstep(-0.2,0.7,ag))*k;}else eff=k;
-  let rem=0,sp=0;const keep=C.keep.includes('sakal');
+  const scis=!!(o&&!o.trim),g=o?o.g:GUARDS[gi].mm,RR=o?o.R:R,RR2=RR*RR;let eff;
+  if(o&&o.trim)eff=0.85*k;else if(scis)eff=1;else if(dir){flowOf(n.x,n.y,n.z,_f);const ag=-(dir.x*_f[0]+dir.y*_f[1]+dir.z*_f[2]);eff=(0.3+0.7*sstep(-0.2,0.7,ag))*k;}else eff=k;
+  let rem=0,sp=0;
   for(let t=0;t<hairIdx.length;t++){const kk=hairIdx[t],i3=kk*3;
     const L=LEN[kk];if(L<=g*0.85)continue;
     const al=alongOf(kk,L),RX=RR+al;
@@ -775,7 +832,7 @@ function brush(px,py,pz,n,dir,k,o){
     const tg=Math.max(gg,s*L);if(L<=tg)continue;
     const cut=(L-tg)*Math.min(1,eff*sstep(RR2,RR2*(scis?0.5:0.3),d2));if(cut<0.01)continue;
     LEN[kk]=L-cut;wr(kk);const dn=texData[kk*4+1]/255;rem+=cut*dn;
-    if(keep&&ZN[kk]===5&&dn>0.3)keepCut+=cut;
+    if(dn>0.3&&C.keep.includes(ZK[ZN[kk]]))keepCut+=cut;
     if(dn>0.3&&cut>0.35&&sp<(scis?14:10)&&Math.random()<(scis?0.08:0.03)*Math.min(cut,8)){spawnHair(kk,cut);sp++;}
   }
   if(rem>0){texDirty=true;saveDirty=true;}
@@ -785,12 +842,12 @@ function nearestK(p){let best=-1,bd=1e9;for(let t=0;t<hairIdx.length;t+=3){const
 const fmm=v=>v<10?v.toFixed(1):Math.round(v)+'';
 function readout(t){const ro=$('#readout');if(t){ro.hidden=false;ro.textContent=t;}else ro.hidden=true;}
 /* alan etkisi: her texel için f(k,ağırlık) */
-function area(p,n,RR,fn){const RR2=RR*RR;let hit=0;
-  for(let t=0;t<hairIdx.length;t++){const kk=hairIdx[t],i3=kk*3;
+function area(p,n,RR,fn,skin){const RR2=RR*RR;let hit=0;const ix=skin?skinIdx:hairIdx;
+  for(let t=0;t<ix.length;t++){const kk=ix[t],i3=kk*3;
     const dx=TP[i3]-p.x;if(dx>RR||dx<-RR)continue;const dy=TP[i3+1]-p.y;if(dy>RR||dy<-RR)continue;const dz=TP[i3+2]-p.z;if(dz>RR||dz<-RR)continue;
     const d2=dx*dx+dy*dy+dz*dz;if(d2>RR2)continue;if(TN[i3]*n.x+TN[i3+1]*n.y+TN[i3+2]*n.z<0.2)continue;
-    fn(kk,i3,sstep(RR2,RR2*0.25,d2));wrW(kk);hit++;}
-  if(hit){texDirty=true;dirDirty=true;}return hit;}
+    fn(kk,i3,sstep(RR2,RR2*0.25,d2));if(skin)wrF(kk);else wrW(kk);hit++;}
+  if(hit){if(skin)fxDirty=true;else{texDirty=true;dirDirty=true;}}return hit;}
 function setDir(kk,i3,dir,amt){const nx=TN[i3],ny=TN[i3+1],nz=TN[i3+2],dd=dir.x*nx+dir.y*ny+dir.z*nz;let x=dir.x-nx*dd,y=dir.y-ny*dd,z=dir.z-nz*dd;const l=Math.hypot(x,y,z);if(l<1e-4)return;x/=l;y/=l;z/=l;
   DX[kk]=lerp(DX[kk],x,amt);DY[kk]=lerp(DY[kk],y,amt);DZ[kk]=lerp(DZ[kk],z,amt);}
 const lastDir=new THREE.Vector3();
@@ -805,7 +862,6 @@ function doCut(dt){
   }else rem+=brush(h.p.x,h.p.y,h.p.z,h.n,null,dt*0.9);
   prevHit=h;motorLoad(rem/30);if(rem>0.5)usedClipper=true;
   if(rem>2&&navigator.vibrate){try{navigator.vibrate(8);}catch(_){}}
-  if(keepCut>1.5&&performance.now()-keepWarned>4000){keepWarned=performance.now();say('Bıyık! Bıyığa dikkat et evladım!');}
   // ölçü göstergesi
   const best=nearestK(h.p);readout(best>=0?`Burada: ${fmm(LEN[best])} mm  ·  Tarak ${GUARDS[gi].n} no = ${GUARDS[gi].mm} mm`:'');
 }
@@ -847,13 +903,79 @@ function useTool(dt){
     const to=h.p.clone();headG.localToWorld(to);if(T3.fon.visible)fxEmit(air,T3.fon.position,to,4,0.5,0.18);
     voice('fon',1);
     readout(k>=0?`Islaklık %${Math.round(WET[k]*100)} · Isı ${heat>1.4?'yüksek!':heat>0.7?'artıyor':'normal'}`:'');
+  }else if(toolSel==='trimmer'){
+    let rem=0;
+    if(dir&&d>0.003){const steps=Math.min(10,Math.ceil(d/0.05));for(let s=1;s<=steps;s++){const q=prevHit.p.clone().lerp(h.p,s/steps);rem+=brush(q.x,q.y,q.z,h.n,dir,1,{g:0.6,R:0.13,trim:1});}}
+    else rem+=brush(h.p.x,h.p.y,h.p.z,h.n,null,dt*1.5,{g:0.6,R:0.13,trim:1});
+    if(rem>0.3&&!(C.req.sakal||C.req.biyik))usedClipper=true;
+    voice('trim',clamp(0.4+rem/10,0,1));
+    readout(k>=0?`Burada: ${fmm(LEN[k])} mm · Sakal makinesi 0,6 mm`:'Sakal makinesi');
+  }else if(toolSel==='havlu'){
+    if(!towelMesh.visible){towelMesh.visible=true;towelT=0;}
+    towelT+=dt;
+    for(const kk of skinIdx){if(SY[kk]<0&&SA[kk]<1.45){SOFT[kk]=Math.min(1,SOFT[kk]+dt*0.3);wrF(kk);}}fxDirty=true;
+    if(Math.random()<dt*25){const from=new THREE.Vector3((Math.random()-0.5)*1.2,-0.5,0.7);headG.localToWorld(from);fxEmit(steam,from,from.clone().add(new THREE.Vector3((Math.random()-0.5)*0.6,1.6,(Math.random()-0.5)*0.6)),1,0.3,1.2);}
+    if(towelT>1.2&&!hinted.tw){hinted.tw=1;say(['Ohh, mis gibi...','Sıcacık, ellerine sağlık.','Oh be, dünya varmış.'][Math.random()*3|0],2400);}
+    let sv=0,sn=0;for(let t=0;t<skinIdx.length;t+=7){const kk=skinIdx[t];if(BM[kk]>0.5){sv+=SOFT[kk];sn++;}}
+    readout(`Sıcak havlu · Sakal yumuşaklığı %${Math.round(sn?sv/sn*100:0)}`);
+  }else if(toolSel==='kopuk'){
+    const mv=dir&&d>0.003;
+    area(h.p,h.n,0.2,(kk,i3,f)=>{FOAM[kk]=Math.min(1,FOAM[kk]+f*(mv?0.22:dt*0.8));},true);
+    voice('kopuk',mv?clamp(d/dt/4,0.2,1):0.05);
+    readout(k>=0?`Köpük %${Math.round(FOAM[k]*100)}`:'Köpük');
+  }else if(toolSel==='ustura'){
+    const speed=d/Math.max(dt,1e-3);spdE=lerp(spdE,speed,1-Math.exp(-dt*8));
+    if(dir&&d>0.003){const steps=Math.min(10,Math.ceil(d/0.04));for(let s=1;s<=steps;s++){const q=prevHit.p.clone().lerp(h.p,s/steps);razorAt(q,h.n,dir,spdE);}voice('ustura',clamp(speed/3,0.2,1));}
+    else voice('ustura',0);
+    const sp=spdE>RZFAST?'çok hızlı!':spdE>RZFAST*0.6?'dikkat':'iyi';
+    readout(k>=0?`Ustura · Hız: ${sp} · ${FOAM[k]>0.25?'köpüklü':'köpük yok!'}${LEN[k]>5?' · sakal uzun!':''}`:'Ustura · Hız: '+sp);
+  }else if(toolSel==='kolonya'){
+    pumpT-=dt;
+    if(pumpT<=0){pumpT=0.45;
+      let hitB=0;area(h.p,h.n,0.6,(kk,i3,f)=>{IRR[kk]*=1-0.25*f;if(BM[kk]>0.3)hitB++;},true);if(hitB)coloDone=true;
+      burst('bandpass',2400,0.6,0.18,0.25);
+      const to=h.p.clone();headG.localToWorld(to);fxEmit(drops,T3.kolonya.visible?T3.kolonya.position:to.clone().add(new THREE.Vector3(0,1,0)),to,26,0.6,0.2);
+      if(!hinted.kl){hinted.kl=1;let ir=0,nn=0;for(let t=0;t<skinIdx.length;t+=5){const kk=skinIdx[t];if(BM[kk]>0.3){ir+=IRR[kk];nn++;}}
+        say(nicks||ir/Math.max(1,nn)>0.25?['Ayy yakıyor! Ssss...','Ooof, kesiklere değdi!'][Math.random()*2|0]:['Ohh, ferahladım!','Limon kolonyası, mis!','Oh, serinledim valla.'][Math.random()*3|0],2400);}}
+    readout('Kolonya');
   }
   prevHit=h;
 }
+const RZFAST=3.4;let razorCd=0,razorWarn=0;
+function razorAt(p,n,dir,speed){
+  let dry=0,pull=0;const RR=0.11,RR2=RR*RR;
+  for(let t=0;t<skinIdx.length;t++){const kk=skinIdx[t],i3=kk*3;
+    const dx=TP[i3]-p.x;if(dx>RR||dx<-RR)continue;const dy=TP[i3+1]-p.y;if(dy>RR||dy<-RR)continue;const dz=TP[i3+2]-p.z;if(dz>RR||dz<-RR)continue;
+    const d2=dx*dx+dy*dy+dz*dz;if(d2>RR2)continue;if(TN[i3]*n.x+TN[i3+1]*n.y+TN[i3+2]*n.z<0.3)continue;
+    const f=sstep(RR2,RR2*0.3,d2),fo=FOAM[kk],L=LEN[kk];
+    if(L>0.01){
+      if(L>5){LEN[kk]=L*(1-0.035*f);pull++;}
+      else{LEN[kk]=fo>0.25?L*(1-f):Math.max(0,L-0.5*f);}
+      if(C.keep.includes(ZK[ZN[kk]])&&texData[kk*4+1]>80)keepCut+=(L-LEN[kk]);
+      wr(kk);texDirty=true;
+    }
+    if(fo<0.25&&texData[kk*4+1]>20){IRR[kk]=Math.min(1,IRR[kk]+0.2*f);dry++;}
+    const ag=-(dir.x*TF[i3]+dir.y*TF[i3+1]+dir.z*TF[i3+2]);
+    if(ag>0.4&&SOFT[kk]<0.4&&texData[kk*4+1]>20)IRR[kk]=Math.min(1,IRR[kk]+0.05*f);
+    if(fo>0.3&&Math.random()<0.012*f){spawnFoam(kk);}
+    FOAM[kk]*=1-0.85*f;wrF(kk);
+  }
+  fxDirty=true;
+  const now=performance.now();
+  let pn=(speed>RZFAST?0.18:0)+(dry>8?0.03:0)+(pull>8?0.05:0);pn*=UPG.rz||1;
+  if(now>razorCd&&Math.random()<pn){razorCd=now+1200;nicks++;
+    area(p,n,0.035,(kk,i3,f)=>{NICK[kk]=Math.max(NICK[kk],f);},true);
+    say(['Ah! Kestin!','Uff! Kan geldi galiba!','Dikkat et evladım, ustura o!'][Math.random()*3|0],2200);if(navigator.vibrate){try{navigator.vibrate([40,30,60]);}catch(_){}}}
+  if(now>razorWarn){
+    if(pull>8){razorWarn=now+3500;say('Ay çekiyor! Önce makineyle kısalt şunu.',2400);}
+    else if(dry>8){razorWarn=now+3500;say('Kuru kuru tıraş mı olur usta? Köpük sür!',2400);}
+  }
+}
+function spawnFoam(k){const i=pHead;spawnHair(k,1.5);parts.setColorAt(i,tcol.setHex(0xfbfbf6));PL[i]=0.03;PK[i]=1;setPM(i);parts.instanceColor.needsUpdate=true;}
 
 /* ---------------- makine yerleşimi ---------------- */
 const tq=new THREE.Quaternion(),tm=new THREE.Matrix4(),tpos=new THREE.Vector3(),toolShown=new THREE.Vector3();
-const AIM={sprey:1.5,fon:1.2};const camRight=new THREE.Vector3();
+const AIM={sprey:1.5,fon:1.2,kolonya:1.3};const camRight=new THREE.Vector3();
 function updTool(dt){
   for(const k in T3)if(k!==toolSel)T3[k].visible=false;
   const g=T3[toolSel];if(!g)return;const u=g.userData;
@@ -872,11 +994,11 @@ function updTool(dt){
       const fl=flowOf(toolHit.n.x,toolHit.n.y,toolHit.n.z,[0,0,0]);
       let back=new THREE.Vector3(fl[0],fl[1],fl[2]).transformDirection(headG.matrixWorld);
       if(lastDir.lengthSq()>0.5&&prevHit){back=lastDir.clone().transformDirection(headG.matrixWorld).negate();}
-      const tilt=toolSel==='makine'?0.6:0.28;
+      const tilt=toolSel==='makine'||toolSel==='trimmer'?0.6:toolSel==='kopuk'?0.15:0.28;
       const Y=back.multiplyScalar(0.85).addScaledVector(n,tilt).normalize();
       const X=new THREE.Vector3().crossVectors(Y,n).normalize();const Z=new THREE.Vector3().crossVectors(X,Y);
       tm.makeBasis(X,Y,Z);const q=new THREE.Quaternion().setFromRotationMatrix(tm);
-      const lift=toolSel==='makine'?(GUARDS[gi].mm*MM+0.02)*0.72:toolSel==='makas'?Math.min(SLEN[si],22)*MM*0.5+0.03:0.03;
+      const lift=toolSel==='makine'?(GUARDS[gi].mm*MM+0.02)*0.72:toolSel==='makas'?Math.min(SLEN[si],22)*MM*0.5+0.03:toolSel==='kopuk'?0.16:toolSel==='ustura'?0.012:0.03;
       tpos.copy(p).addScaledVector(n,lift);
       if(!u.init){g.position.copy(tpos);g.quaternion.copy(q);u.init=1;}
       g.position.lerp(tpos,1-Math.exp(-dt*30));g.quaternion.slerp(q,1-Math.exp(-dt*14));
@@ -914,11 +1036,11 @@ function voice(kind,level=0){
   const a=ac();if(!a)return;
   if(VO&&VO.kind!==kind)voice(null);
   if(!VO){const s=a.createBufferSource();s.buffer=noiseBuf(a);s.loop=true;const f=a.createBiquadFilter();const g=a.createGain();g.gain.value=0;
-    if(kind==='fon'){f.type='lowpass';f.frequency.value=1400;}else{f.type='bandpass';f.frequency.value=3000;f.Q.value=1.6;}
+    if(kind==='fon'){f.type='lowpass';f.frequency.value=1400;}else if(kind==='kopuk'){f.type='bandpass';f.frequency.value=900;f.Q.value=1.2;}else if(kind==='ustura'){f.type='highpass';f.frequency.value=5500;}else if(kind==='trim'){f.type='bandpass';f.frequency.value=4200;f.Q.value=0.9;}else{f.type='bandpass';f.frequency.value=3000;f.Q.value=1.6;}
     s.connect(f);f.connect(g);g.connect(a.destination);s.start();let o=null;
-    if(kind==='fon'){o=a.createOscillator();o.type='sawtooth';o.frequency.value=165;const og=a.createGain();og.gain.value=0.05;const of=a.createBiquadFilter();of.type='lowpass';of.frequency.value=600;o.connect(of);of.connect(og);og.connect(g);o.start();}
+    if(kind==='fon'||kind==='trim'){o=a.createOscillator();o.type='sawtooth';o.frequency.value=kind==='trim'?205:165;const og=a.createGain();og.gain.value=0.05;const of=a.createBiquadFilter();of.type='lowpass';of.frequency.value=600;o.connect(of);of.connect(og);og.connect(g);o.start();}
     VO={kind,s,g,o};}
-  VO.g.gain.setTargetAtTime(kind==='fon'?0.18:0.12*level,a.currentTime,0.05);
+  VO.g.gain.setTargetAtTime(kind==='fon'?0.18:kind==='trim'?0.11*level:kind==='ustura'?0.09*level:0.12*level,a.currentTime,0.05);
 }
 function tick(f=1700){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(0.05,a.currentTime);g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+0.05);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+0.06);}
 
@@ -934,9 +1056,12 @@ const ICON={
  ustura:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 14h18l6-6"/><path d="M4 14v5h16l2-5"/><path d="M22 14l6 12"/></svg>',
  kopuk:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><circle cx="21" cy="10" r="4"/><circle cx="18" cy="19" r="6"/><path d="M14 26h8v4h-8z"/></svg>',
  sprey:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="10" y="13" width="12" height="16" rx="3"/><path d="M13 13V8h6v5M19 8h5M26 5v1M27 9v1M26 12v1"/></svg>',
+ trimmer:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="13" y="10" width="7" height="19" rx="3"/><path d="M11 5h11v5H11z"/><path d="M13 5V3M16 5V3M19 5V3"/></svg>',
+ havlu:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h22v12H5z"/><path d="M5 17h22"/><path d="M11 9c0-2 2-2 2-4M16 9c0-2 2-2 2-4M21 9c0-2 2-2 2-4"/></svg>',
+ kolonya:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4h8v4h-8z"/><path d="M13 8h6l3 5v14a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V13z"/><path d="M10 18h12"/></svg>',
  fon:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 8h15a6 6 0 0 1 0 12H3z"/><path d="M10 20l-2 9h5l2-9"/><path d="M25 11h4M25 17h4"/></svg>'};
-const TOOLS=[['el','Bak',0],['makine','Makine',0],['makas','Makas',0],['tarak','Tarak',0],['sprey','Sprey',0],['fon','Fön',0],['ustura','Ustura',1],['kopuk','Köpük',1]];
-const HINT={el:'Tek parmakla kamerayı çevir',makine:'AÇ düğmesine bas, tarak numarasını seç, saçın tersine sür',makas:'Uzunluğu seç ve saçın üstünde gezdir. Islak ve taranmış saç en temiz kesilir',tarak:'Saçı taramak istediğin yöne sürükle',sprey:'Basılı tut, saçı ıslatır',fon:'Basılı tutup gezdir, kurutur ve şekil verir. Tek yerde bekleme, yakar!'};
+const TOOLS=[['el','Bak',0],['makine','Makine',0],['trimmer','Sakal m.',0],['makas','Makas',0],['tarak','Tarak',0],['sprey','Sprey',0],['fon','Fön',0],['havlu','Havlu',0],['kopuk','Köpük',0],['ustura','Ustura',0],['kolonya','Kolonya',0]];
+const HINT={el:'Tek parmakla kamerayı çevir',makine:'AÇ düğmesine bas, tarak numarasını seç, saçın tersine sür',makas:'Uzunluğu seç ve saçın üstünde gezdir. Islak ve taranmış saç en temiz kesilir',tarak:'Saçı taramak istediğin yöne sürükle',sprey:'Basılı tut, saçı ıslatır',fon:'Basılı tutup gezdir, kurutur ve şekil verir. Tek yerde bekleme, yakar!',trimmer:'İnce işler ve sakal kısaltma için. 0,6 mm keser',havlu:'Yüze basılı tut: sıcak havlu sakalı yumuşatır',kopuk:'Fırçayla sakal bölgesini köpükle',ustura:'Köpüklü yerde yavaş ve kısa çek. Hızlı çekersen keser!',kolonya:'Tıraştan sonra yüze kolonya sür'};
 $('#tools').innerHTML=TOOLS.map(([id,l,lk])=>`<button class="tool${lk?' lock':''}" data-t="${id}">${ICON[id]}<span>${l}</span></button>`).join('');
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(!b)return;const t=b.dataset.t;
   if(b.classList.contains('lock')){toast('Bu alet sonraki aşamada geliyor');return;}
@@ -961,17 +1086,21 @@ $('#doneBtn').addEventListener('click',()=>{
   stopCut();if(power)$('#power').click();
   const st=zoneStats();let tot=0,n=0,rows='';
   for(const z of reqZones()){const keep=C.keep.includes(z),tg=keep?startMean[z]:gmm(C.req[z]),o=st[z]||{mean:0,std:0};
-    const err=Math.abs(o.mean-tg),tol=Math.max(1.2,tg*0.15),acc=clamp(1-Math.max(0,err-tol*0.5)/(tol*4),0,1),even=clamp(1-o.std/(Math.max(tg,3)*0.6),0,1);
-    let sc=Math.round(100*(0.72*acc+0.28*even));if(keep&&keepCut>3)sc=Math.min(sc,20);tot+=sc;n++;
+    const err=Math.abs(o.mean-tg),tol=String(C.req[z])==='u'?0.35:Math.max(1.2,tg*0.15),acc=clamp(1-Math.max(0,err-tol*0.5)/(tol*4),0,1),even=clamp(1-o.std/(Math.max(tg,3)*0.6),0,1);
+    let sc=Math.round(100*(0.72*acc+0.28*even));if(keep&&keepCut>3)sc=Math.min(sc,20);if(String(C.req[z])==='u'&&o.mean>0.5)sc=Math.min(sc,Math.round(100*clamp(1-(o.mean-0.5)/2,0,0.7)));tot+=sc;n++;
     rows+=`<div><b>${ZNAME[z]}</b><span>${sc}/100</span><small>İstenen: ${keep?'dokunulmasın':reqLabel(C.req[z])+(String(C.req[z])[0]==='m'?'':' ('+tg+' mm)')} · Senin: ${o.mean<10?o.mean.toFixed(1):Math.round(o.mean)} mm · Düzgünlük %${Math.round(even*100)}</small><span class="bar"><i style="width:${sc}%"></i></span></div>`;}
   let wa=0,wn=0;for(const k of hairIdx){if(texData[k*4+1]>128&&LEN[k]>3){wa+=WET[k];wn++;}}wa=wn?wa/wn:0;
   let pen=0,penRows='';const pr=(t,v)=>{pen+=v;penRows+=`<div><b>${t}</b><span>−${v}</span></div>`;};
   if(wa>0.25)pr('Saç ıslak kaldı',C.dry?20:8);
   if(burns)pr(`Fön yaktı (${burns} kez)`,Math.min(30,burns*10));
   if(C.noClipper&&usedClipper)pr('Makine istememişti',15);
+  if(nicks)pr(`Ustura kesiği (${nicks})`,Math.min(32,nicks*8));
+  {let ir=0,fo=0,nn=0;for(let t=0;t<skinIdx.length;t+=3){const kk=skinIdx[t];if(BM[kk]>0.4){ir+=IRR[kk];fo+=FOAM[kk];nn++;}}
+   if(nn&&ir/nn>0.3)pr('Cilt tahriş oldu',8);if(nn&&fo/nn>0.2)pr('Yüzde köpük kaldı',5);}
+  if(Object.values(C.req).some(v=>String(v)==='u')&&!coloDone)pr('Kolonya sürülmedi',5);
   const score=clamp(Math.round(tot/Math.max(1,n))-pen,0,100),stars=score>=90?3:score>=70?2:score>=45?1:0;
   const fee=Math.round(150*(0.4+0.6*score/100)/5)*5,tip=score>=88?Math.round((20+Math.random()*40)/5)*5:0;
-  const line=keepCut>3&&C.keep.length?'BIYIĞIM! Otuz yıllık bıyığım gitti!':C.noClipper&&usedClipper?'Makine kullanma demiştim ama...':burns>1?'Kafam hâlâ yanıyor, dikkat et biraz!':wa>0.25&&C.dry?'Islak ıslak mı çıkacağım dışarı?':score>=90?'Eline sağlık usta, tam istediğim gibi olmuş!':score>=70?'Güzel olmuş, eline sağlık.':score>=45?'Hmm... biraz farklı olmuş sanki.':'Bu ne böyle?! Bir daha gelmem!';
+  const line=keepCut>3&&C.keep.length?'BIYIĞIM! Otuz yıllık bıyığım gitti!':nicks>1?'Yüzüm kan revan içinde kaldı!':C.noClipper&&usedClipper?'Makine kullanma demiştim ama...':burns>1?'Kafam hâlâ yanıyor, dikkat et biraz!':wa>0.25&&C.dry?'Islak ıslak mı çıkacağım dışarı?':score>=90?'Eline sağlık usta, tam istediğim gibi olmuş!':score>=70?'Güzel olmuş, eline sağlık.':score>=45?'Hmm... biraz farklı olmuş sanki.':'Bu ne böyle?! Bir daha gelmem!';
   modal(`<h2>${C.name}</h2><div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><p>“${line}”</p><div class="res">${rows}${penRows}</div>
   <div class="pay"><span>Ücret</span><span>${fee} ₺</span></div>${tip?`<div class="pay"><span>Bahşiş</span><span>+${tip} ₺</span></div>`:''}
   <button class="btn red" id="nextBtn">Sonraki müşteri</button><button class="btn" id="contBtn">Biraz daha düzelteyim</button>`);
@@ -1000,6 +1129,7 @@ function tutorial(){
   <li>Parmağını saçın üstünde gezdir. <b>Saçın tersine</b> (aşağıdan yukarı) sürersen daha iyi keser, yavaş ve üst üste geçmek temiz sonuç verir.</li>
   <li><b>Makas</b>: uzunluğu seç ve saçta gezdir. Önce <b>sprey</b> ile ıslat, <b>tarakla</b> tara: ıslak ve taranmış saç en düzgün kesilir.</li>
   <li><b>Fön</b> ile kurut ve şekil ver. Tek yerde bekletme, müşteriyi yakarsın!</li>
+  <li><b>Sakal tıraşı</b>: uzun sakalı önce makineyle kısalt, <b>sıcak havlu</b> ile yumuşat, <b>köpük</b> sür, <b>usturayı</b> yavaş çek, en son <b>kolonya</b>.</li>
   <li>Boş alanda tek parmak ya da <b>iki parmakla</b> kamerayı çevir ve yakınlaştır. Sağdaki düğmelerle koltuğu döndür.</li>
   <li>Kartta istenen ve şu anki uzunlukları görürsün. Bitince <b>Bitir</b>'e bas.</li></ol>
   <button class="btn red" id="okTut">Başlayalım</button>`);
@@ -1027,14 +1157,17 @@ function frame(now){
   chairRot=lerp(chairRot,chairT,1-Math.exp(-dt*7));custG.rotation.y=chairRot;
   updCam(dt);custG.updateMatrixWorld(true);
   if(cutting)useTool(dt);
+  if(keepCut>1.5&&performance.now()-keepWarned>4000){keepWarned=performance.now();say('Bıyık! Bıyığa dikkat et evladım!');}
   updTool(dt);updFace(dt,t);updateParts(dt);
   if(partsDirty){parts.instanceMatrix.needsUpdate=true;partsDirty=false;}
   decT+=dt;if(decT>0.5){const st=decT;decT=0;let ch=false;
     for(const k of hairIdx){if(WET[k]>0||COMB[k]>0||LIFT[k]>0){WET[k]=Math.max(0,WET[k]-st/300);COMB[k]=Math.max(0,COMB[k]-st/120);LIFT[k]=Math.max(0,LIFT[k]-st/150);wrW(k);ch=true;}}
-    if(ch){texDirty=true;dirDirty=true;}}
+    if(ch){texDirty=true;dirDirty=true;}
+    let cf=false;for(const k of skinIdx){if(FOAM[k]>0||SOFT[k]>0||IRR[k]>0){FOAM[k]=Math.max(0,FOAM[k]-st/240);SOFT[k]=Math.max(0,SOFT[k]-st/90);IRR[k]=Math.max(0,IRR[k]-st/200);wrF(k);cf=true;}}if(cf)fxDirty=true;}
   if(texDirty){lenTex.needsUpdate=true;texDirty=false;}
   if(dirDirty){dirTex.needsUpdate=true;dirDirty=false;}
-  fxUpdate(mist,dt);fxUpdate(air,dt);
+  if(fxDirty){fxTex.needsUpdate=true;fxDirty=false;}
+  fxUpdate(mist,dt);fxUpdate(air,dt);fxUpdate(steam,dt);fxUpdate(drops,dt);
   cardT+=dt;if(cardT>0.5){cardT=0;updateCard();}
   if(saveDirty){saveTimer+=dt;if(saveTimer>4){saveTimer=0;saveNow();}}
   const pt=scene.userData.pole;if(pt)pt.offset.y=(t*0.25)%1;
