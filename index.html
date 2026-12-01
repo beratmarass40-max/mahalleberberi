@@ -797,8 +797,16 @@ function spawnHair(k,cut){
   const gray=Math.random()<C.gray;tcol.setHex(gray?0xc9c6bf:(Math.random()<0.5?C.hairA:C.hairB));parts.setColorAt(i,tcol);parts.instanceColor.needsUpdate=true;
   setPM(i);partsDirty=true;
 }
+const PILE={x:11,z:8};
+function floorCount(){let n=0;for(let i=0;i<PN;i++)if(PS[i]===2&&PP[i*3+1]<0.1)n++;return n;}
+function sweep(){const n=floorCount();if(!n){toast('Yerler zaten tertemiz');return;}
+  for(let i=0;i<PN;i++)if(PS[i]===2&&PP[i*3+1]<0.1)PS[i]=3;
+  for(let k=0;k<6;k++)setTimeout(()=>burst('bandpass',1800,0.6,0.25,0.18),k*220);toast(`Süpürüldü (${n} tutam saç)`);}
+function shakeCape(){for(let i=0;i<PN;i++)if(PS[i]===2&&PP[i*3+1]>0.1){PS[i]=1;PK[i]=0;const j=i*3;PV[j]=(Math.random()-0.5)*4;PV[j+1]=Math.random()*2;PV[j+2]=(Math.random()-0.5)*4+1.5;}}
 function updateParts(dt){
-  for(let i=0;i<PN;i++){if(PS[i]!==1)continue;partsDirty=true;const j=i*3;
+  for(let i=0;i<PN;i++){if(PS[i]===3){partsDirty=true;const j=i*3,dx=PILE.x-PP[j],dz=PILE.z-PP[j+2],dd=Math.hypot(dx,dz);
+      if(dd<0.6){PS[i]=0;PL[i]=0;}else{const sp=Math.min(dd,dt*(7+PW[j]*0.3));PP[j]+=dx/dd*sp;PP[j+2]+=dz/dd*sp;}setPM(i);continue;}
+    if(PS[i]!==1)continue;partsDirty=true;const j=i*3;
     PV[j+1]-=38*dt;const dr=1-1.6*dt;PV[j]*=dr;PV[j+2]*=dr;PV[j+1]*=1-0.5*dt;
     PP[j]+=PV[j]*dt;PP[j+1]+=PV[j+1]*dt;PP[j+2]+=PV[j+2]*dt;
     PR[j]+=PW[j]*dt;PR[j+1]+=PW[j+1]*dt;PR[j+2]+=PW[j+2]*dt;
@@ -895,6 +903,9 @@ function pick(x,y){
   return{p:headG.worldToLocal(h.point.clone()),n:h.face.normal.clone()};
 }
 canvas.addEventListener('pointerdown',e=>{
+  if(show){show.t=9;return;}
+  ambStart();
+  if(toolSel==='supurge'){sweep();return;}
   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===1){
@@ -1146,6 +1157,13 @@ function voice(kind,level=0){
     VO={kind,s,g,o};}
   VO.g.gain.setTargetAtTime(kind==='fon'?0.18:kind==='trim'?0.11*level:kind==='ustura'?0.09*level:0.12*level,a.currentTime,0.05);
 }
+let AMB=null;
+function ambStart(){if(AMB||!S.snd)return;const a=ac();if(!a)return;
+  const len=a.sampleRate*4,bf=a.createBuffer(1,len,a.sampleRate),d=bf.getChannelData(0);let l=0;for(let i=0;i<len;i++){l=(l+0.02*(Math.random()*2-1))/1.02;d[i]=l*3.2;}
+  const sr=a.createBufferSource();sr.buffer=bf;sr.loop=true;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=380;const g=a.createGain();g.gain.value=0.05;sr.connect(f);f.connect(g);g.connect(a.destination);sr.start();
+  AMB={sr,g};
+  const car=()=>{if(!AMB)return;burst('lowpass',500,0.5,2.2,0.035);AMB.t=setTimeout(car,14000+Math.random()*22000);};AMB.t=setTimeout(car,9000);}
+function ambStop(){if(!AMB)return;try{AMB.sr.stop();}catch(e){}clearTimeout(AMB.t);AMB=null;}
 function tick(f=1700){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(0.05,a.currentTime);g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+0.05);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+0.06);}
 
 /* ---------------- arayüz ---------------- */
@@ -1163,9 +1181,10 @@ const ICON={
  trimmer:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="13" y="10" width="7" height="19" rx="3"/><path d="M11 5h11v5H11z"/><path d="M13 5V3M16 5V3M19 5V3"/></svg>',
  havlu:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h22v12H5z"/><path d="M5 17h22"/><path d="M11 9c0-2 2-2 2-4M16 9c0-2 2-2 2-4M21 9c0-2 2-2 2-4"/></svg>',
  kolonya:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4h8v4h-8z"/><path d="M13 8h6l3 5v14a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V13z"/><path d="M10 18h12"/></svg>',
+ supurge:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 3 14 17"/><path d="M10 16l8 4-3 9H5z"/><path d="M8 29l3-7M12 29l2-6"/></svg>',
  fon:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 8h15a6 6 0 0 1 0 12H3z"/><path d="M10 20l-2 9h5l2-9"/><path d="M25 11h4M25 17h4"/></svg>'};
-const TOOLS=[['el','Bak',0],['makine','Makine',0],['trimmer','Sakal m.',0],['makas','Makas',0],['tarak','Tarak',0],['sprey','Sprey',0],['fon','Fön',0],['havlu','Havlu',0],['kopuk','Köpük',0],['ustura','Ustura',0],['kolonya','Kolonya',0]];
-const HINT={el:'Tek parmakla kamerayı çevir',makine:'AÇ düğmesine bas, tarak numarasını seç, saçın tersine sür',makas:'Uzunluğu seç ve saçın üstünde gezdir. Islak ve taranmış saç en temiz kesilir',tarak:'Saçı taramak istediğin yöne sürükle',sprey:'Basılı tut, saçı ıslatır',fon:'Basılı tutup gezdir, kurutur ve şekil verir. Tek yerde bekleme, yakar!',trimmer:'İnce işler ve sakal kısaltma için. 0,6 mm keser',havlu:'Yüze basılı tut: sıcak havlu sakalı yumuşatır',kopuk:'Fırçayla sakal bölgesini köpükle',ustura:'Köpüklü yerde yavaş ve kısa çek. Hızlı çekersen keser!',kolonya:'Tıraştan sonra yüze kolonya sür'};
+const TOOLS=[['el','Bak',0],['supurge','Süpürge',0],['makine','Makine',0],['trimmer','Sakal m.',0],['makas','Makas',0],['tarak','Tarak',0],['sprey','Sprey',0],['fon','Fön',0],['havlu','Havlu',0],['kopuk','Köpük',0],['ustura','Ustura',0],['kolonya','Kolonya',0]];
+const HINT={el:'Tek parmakla kamerayı çevir',makine:'AÇ düğmesine bas, tarak numarasını seç, saçın tersine sür',makas:'Uzunluğu seç ve saçın üstünde gezdir. Islak ve taranmış saç en temiz kesilir',tarak:'Saçı taramak istediğin yöne sürükle',sprey:'Basılı tut, saçı ıslatır',fon:'Basılı tutup gezdir, kurutur ve şekil verir. Tek yerde bekleme, yakar!',supurge:'Yere dokun: dökülen saçları süpürür',trimmer:'İnce işler ve sakal kısaltma için. 0,6 mm keser',havlu:'Yüze basılı tut: sıcak havlu sakalı yumuşatır',kopuk:'Fırçayla sakal bölgesini köpükle',ustura:'Köpüklü yerde yavaş ve kısa çek. Hızlı çekersen keser!',kolonya:'Tıraştan sonra yüze kolonya sür'};
 $('#tools').innerHTML=TOOLS.map(([id,l,lk])=>`<button class="tool${lk?' lock':''}" data-t="${id}">${ICON[id]}<span>${l}</span></button>`).join('');
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(!b)return;const t=b.dataset.t;
   if(b.classList.contains('lock')){toast('Bu alet sonraki aşamada geliyor');return;}
@@ -1234,8 +1253,12 @@ function applyShop(){
 
 function modal(html){$('#sheet').innerHTML=html;$('#modal').hidden=false;}
 function closeModal(){$('#modal').hidden=true;}
+let show=null;
 $('#doneBtn').addEventListener('click',()=>{
-  stopCut();if(power)$('#power').click();
+  if(show||!$('#modal').hidden)return;stopCut();if(power)$('#power').click();
+  show={t:0,az:cam.az};say(['Bir bakalım aynada...','Hele bir bakayım...','Göster bakalım usta...'][Math.random()*3|0],2400);
+});
+function finishCut(){
   const st=zoneStats();let tot=0,n=0,rows='';
   for(const z of reqZones()){const keep=C.keep.includes(z),tg=keep?startMean[z]:gmm(C.req[z]),o=st[z]||{mean:0,std:0};
     const err=Math.abs(o.mean-tg),tol=String(C.req[z])==='u'?0.35:Math.max(1.2,tg*0.15),acc=clamp(1-Math.max(0,err-tol*0.5)/(tol*4),0,1),even=clamp(1-o.std/(Math.max(tg,3)*0.6),0,1);
@@ -1251,6 +1274,7 @@ $('#doneBtn').addEventListener('click',()=>{
    if(nn&&ir/nn>0.3)pr('Cilt tahriş oldu',8);if(nn&&fo/nn>0.2)pr('Yüzde köpük kaldı',5);}
   if(Object.values(C.req).some(v=>String(v)==='u')&&!coloDone)pr('Kolonya sürülmedi',5);
   const late=patT>patience();if(late)pr('Müşteri çok bekledi',10);
+  if(floorCount()>450)pr('Yerler saç dolu',5);
   const score=clamp(Math.round(tot/Math.max(1,n))-pen,0,100),stars=score>=90?3:score>=70?2:score>=45?1:0;
   const o=S.own||{},lv0=lvlOf(S.xp||0);
   const fee=Math.round((120+20*lv0)*(0.4+0.6*score/100)*(o.koltuk?1.15:1)/5)*5;
@@ -1260,9 +1284,9 @@ $('#doneBtn').addEventListener('click',()=>{
   modal(`<h2>${C.name}</h2><div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><p>“${line}”</p><div class="res">${rows}${penRows}</div>
   <div class="pay"><span>Ücret</span><span>${fee} ₺</span></div>${tip?`<div class="pay"><span>Bahşiş</span><span>+${tip} ₺</span></div>`:''}<div class="pay" style="color:var(--mint)"><span>Tecrübe</span><span>+${xpG} XP</span></div>${lv1>lv0?`<p style="color:var(--gold);font-weight:800">Seviye atladın: ${TITLE[lv1]}! Dükkanda yeni eşyalar açıldı.</p>`:''}
   <button class="btn red" id="nextBtn">Sonraki müşteri</button><button class="btn" id="contBtn">Biraz daha düzelteyim</button>`);
-  $('#nextBtn').onclick=()=>{S.money+=fee+tip;S.xp=(S.xp||0)+xpG;S.served++;S.ci++;S.len=null;S.startMean=null;S.pt=0;S.tea=0;closeModal();money();setupCustomer(false);setView('front');saveNow();setTimeout(()=>say(C.say,5200),400);};
+  $('#nextBtn').onclick=()=>{shakeCape();chairT+=Math.PI*2;S.money+=fee+tip;S.xp=(S.xp||0)+xpG;S.served++;S.ci++;S.len=null;S.startMean=null;S.pt=0;S.tea=0;closeModal();money();setupCustomer(false);setView('front');saveNow();setTimeout(()=>say(C.say,5200),400);};
   $('#contBtn').onclick=closeModal;
-});
+}
 $('#setBtn').addEventListener('click',openSettings);
 function openSettings(){
   const seg=(k,opts)=>`<div class="seg" data-k="${k}">${opts.map((o,i)=>`<button data-v="${i}" class="${S[k]===i?'on':''}">${o}</button>`).join('')}</div>`;
@@ -1273,10 +1297,13 @@ function openSettings(){
   <p>Hizmet verilen müşteri: ${S.served}</p>
   <button class="btn" id="howBtn">Nasıl oynanır?</button>
   <button class="btn" id="resetCust">Bu müşteriyi baştan al</button>
+  <button class="btn" id="wipe">Tüm kaydı sıfırla</button>
   <button class="btn red" id="closeSet">Kapat</button>`);
   document.querySelectorAll('.seg').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=s.dataset.k;S[k]=+b.dataset.v;s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
-    if(k==='q'){resize();buildHair(S.q);}if(k==='snd'&&!S.snd)motorStop();if(k==='snd'&&S.snd&&power)motorStart();saveNow();}));
+    if(k==='q'){resize();buildHair(S.q);}if(k==='snd'&&!S.snd){motorStop();ambStop();}if(k==='snd'&&S.snd)ambStart();if(k==='snd'&&S.snd&&power)motorStart();saveNow();}));
   $('#closeSet').onclick=closeModal;$('#howBtn').onclick=tutorial;
+  $('#wipe').onclick=e=>{const b=e.currentTarget;if(!b.dataset.c){b.dataset.c=1;b.textContent='Emin misin? Para, seviye ve eşyalar silinir. Tekrar bas.';b.classList.add('red');return;}
+    try{localStorage.removeItem(SKEY);}catch(_){}Object.assign(S,{money:0,served:0,ci:0,xp:0,own:{},paint:null,len:null,startMean:null,pt:0,tea:0,tut:1});applyShop();setupCustomer(false);closeModal();saveNow();setView('front');toast('Kayıt sıfırlandı');};
   $('#resetCust').onclick=()=>{S.len=null;S.startMean=null;setupCustomer(false);closeModal();saveNow();};
 }
 function tutorial(){
@@ -1312,6 +1339,7 @@ function frame(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;
   chairRot=lerp(chairRot,chairT,1-Math.exp(-dt*7));custG.rotation.y=chairRot;
   updCam(dt);custG.updateMatrixWorld(true);
+  if(show){show.t+=dt;cam.taz=show.az+Math.min(1,show.t/3.2)*Math.PI*2;cam.az=cam.taz;cam.tpol=1.38;cam.tdist=5.4;if(show.t>=3.2){show=null;finishCut();}}
   if(cutting)useTool(dt);
   if(keepCut>1.5&&performance.now()-keepWarned>4000){keepWarned=performance.now();say('Bıyık! Bıyığa dikkat et evladım!');}
   updTool(dt);updFace(dt,t);updateParts(dt);
