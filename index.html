@@ -50,8 +50,9 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 #toast{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 170px);padding:8px 14px;font-size:14px;font-weight:600;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #bottom{left:0;right:0;bottom:0;padding:0 max(10px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(10px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:8px}
 #guardRow{display:flex;gap:8px;align-items:flex-end}
-#guards{flex:1;display:flex;gap:6px;overflow-x:auto;padding:6px;scrollbar-width:none}
-#guards::-webkit-scrollbar,#tools::-webkit-scrollbar{display:none}
+#guards,#slens{flex:1;display:flex;gap:6px;overflow-x:auto;padding:6px;scrollbar-width:none}
+#slens .gchip{width:58px}
+#guards::-webkit-scrollbar,#slens::-webkit-scrollbar,#tools::-webkit-scrollbar{display:none}
 .gchip{flex:none;width:52px;height:52px;border-radius:12px;border:2px solid transparent;background:rgba(247,236,217,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .gchip b{font-size:18px;font-weight:800}
 .gchip small{font-size:11px;color:var(--dim);margin-top:3px}
@@ -123,7 +124,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 
   <div class="ui" id="bottom">
     <div id="guardRow">
-      <div class="card" id="guards"></div>
+      <div class="card" id="guards"></div><div class="card" id="slens" hidden></div>
       <button id="power" aria-label="Makineyi aç kapat"><span class="led"></span><span id="powTxt">AÇ</span></button>
     </div>
     <div class="card" id="tools"></div>
@@ -156,19 +157,24 @@ const T=256,NT=T*T,MM=1/95,HEADY=12.6;
 const GUARDS=[
  {n:'0',mm:0.8,c:'#9aa0a6'},{n:'0.5',mm:1.5,c:'#d9d1c3'},{n:'1',mm:3,c:'#e05a47'},{n:'1.5',mm:4.5,c:'#ec8b4a'},
  {n:'2',mm:6,c:'#e8c14a'},{n:'3',mm:10,c:'#7cc56b'},{n:'4',mm:13,c:'#4fb0c6'},{n:'6',mm:19,c:'#6b7fe0'},{n:'8',mm:25,c:'#a66be0'}];
-const gmm=n=>GUARDS.find(g=>g.n===String(n)).mm;
+const gmm=n=>{const v=String(n);return v[0]==='m'?+v.slice(1):GUARDS.find(g=>g.n===v).mm;};
+const reqLabel=n=>{const v=String(n);return v[0]==='m'?'makas '+v.slice(1)+' mm':v+' numara';};
+const SLEN=[10,15,20,25,30,35,40,45,50];
 const ZK=['','ust','yanUst','yanAlt','ense','sakal'];
 const ZNAME={ust:'Üst',yanUst:'Yanların üstü',yanAlt:'Yanlar',ense:'Ense',sakal:'Sakal'};
 const CUSTOMERS=[
  {name:'Emre',desc:'Üniversite öğrencisi',skin:0xe2ad86,hairA:0x24170f,hairB:0x3e2819,gray:0,beard:'stubble',cape:0x22344d,
-  start:{ust:40,yanUst:30,yanAlt:27,ense:27,sakal:0.7},req:{yanAlt:1,ense:1,yanUst:2,ust:6},keep:[],
-  say:'Abi selam! Yanları ve enseyi 1 numara, yanların üstünü 2 numara, üstü de 6 numara alalım.'},
+  start:{ust:50,yanUst:30,yanAlt:27,ense:27,sakal:0.7},req:{yanAlt:1,ense:1,yanUst:2,ust:'m35'},keep:[],
+  say:'Abi selam! Yanları ve enseyi 1 numara, yanların üstünü 2 numara al. Üstü de makasla 3,5 santime insin.'},
  {name:'Hasan Amca',desc:'Emekli kahveci',skin:0xd39a75,hairA:0x4a4541,hairB:0x7d7873,gray:0.62,beard:'full',cape:0x5a2a2a,
   start:{ust:26,yanUst:23,yanAlt:21,ense:21,sakal:15},req:{ust:3,yanUst:3,yanAlt:3,ense:3,sakal:2},keep:[],
   say:'Evladım her tarafı 3 numara vur, sakalı da 2 numaraya indir. Bayramda torunlar gelecek.'},
+ {name:'Selim Bey',desc:'Avukat, klasik kesim sever',skin:0xe6b48f,hairA:0x2b1b12,hairB:0x47301f,gray:0.08,beard:'none',cape:0x2b2b33,
+  start:{ust:56,yanUst:38,yanAlt:33,ense:33,sakal:0},req:{ust:'m45',yanUst:'m25',yanAlt:'m20',ense:'m15'},keep:[],noClipper:1,dry:1,
+  say:'Klasik kesim lütfen, makine istemem. Üst 4,5 santim, yanların üstü 2,5, yanlar 2, ense 1,5 santim. Fönünü de çek, ıslak çıkmayayım.'},
  {name:'Muhtar Rıza Bey',desc:'Mahallenin muhtarı',skin:0xcd946e,hairA:0x17120f,hairB:0x2a221d,gray:0.22,beard:'mustache',cape:0x2c3b2a,
-  start:{ust:34,yanUst:27,yanAlt:24,ense:24,sakal:13},req:{ust:8,yanUst:4,yanAlt:4,ense:2},keep:['sakal'],
-  say:'Üstü 8, yanlar 4, ense 2 numara olsun. Bıyığa sakın dokunma, 30 yıllık bıyık o!'},
+  start:{ust:44,yanUst:27,yanAlt:24,ense:24,sakal:13},req:{ust:'m30',yanUst:4,yanAlt:4,ense:2},keep:['sakal'],
+  say:'Üstü makasla 3 santim kalsın, yanlar 4, ense 2 numara. Bıyığa sakın dokunma, 30 yıllık bıyık o!'},
  {name:'Burak',desc:'Yarın askere gidiyor',skin:0xe9b590,hairA:0x3a2313,hairB:0x5b3a1f,gray:0,beard:'none',cape:0x22344d,
   start:{ust:36,yanUst:29,yanAlt:27,ense:27,sakal:0},req:{ust:0,yanUst:0,yanAlt:0,ense:0},keep:[],
   say:'Usta yarın askerim. Her yeri sıfır numara, tertemiz olsun.'}];
@@ -242,6 +248,13 @@ const lenTex=new THREE.DataTexture(texData,T,T,THREE.RGBAFormat);
 lenTex.wrapS=THREE.RepeatWrapping;lenTex.wrapT=THREE.ClampToEdgeWrapping;
 lenTex.magFilter=lenTex.minFilter=THREE.LinearFilter;lenTex.generateMipmaps=false;lenTex.needsUpdate=true;
 let texDirty=false;
+const WET=new Float32Array(NT),COMB=new Float32Array(NT),LIFT=new Float32Array(NT),DX=new Float32Array(NT),DY=new Float32Array(NT),DZ=new Float32Array(NT);
+const dirData=new Uint8Array(NT*4);for(let k=0;k<NT;k++){dirData[k*4]=dirData[k*4+1]=dirData[k*4+2]=128;}
+const dirTex=new THREE.DataTexture(dirData,T,T,THREE.RGBAFormat);
+dirTex.wrapS=THREE.RepeatWrapping;dirTex.wrapT=THREE.ClampToEdgeWrapping;dirTex.magFilter=dirTex.minFilter=THREE.LinearFilter;dirTex.generateMipmaps=false;dirTex.needsUpdate=true;
+const wrW=k=>{const i=k*4;texData[i+2]=WET[k]*255|0;texData[i+3]=COMB[k]*255|0;
+  dirData[i]=clamp(DX[k]*127.5+128,0,255)|0;dirData[i+1]=clamp(DY[k]*127.5+128,0,255)|0;dirData[i+2]=clamp(DZ[k]*127.5+128,0,255)|0;dirData[i+3]=LIFT[k]*255|0;};
+function alongOf(k,L){let a=0.12+0.8*sstep(1.5,22,L);a=lerp(a,Math.min(a+0.3,0.96),WET[k])*(1-0.75*LIFT[k]);return L*MM*a;}
 const wr=k=>{texData[k*4]=Math.min(255,LEN[k]*3+0.5)|0;};
 function packLen(){const b=new Uint8Array(hairIdx.length);for(let i=0;i<hairIdx.length;i++)b[i]=Math.min(255,LEN[hairIdx[i]]*3+0.5)|0;let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s);}
 function unpackLen(s){try{const r=atob(s);if(r.length!==hairIdx.length)return false;for(let i=0;i<r.length;i++)LEN[hairIdx[i]]=r.charCodeAt(i)/3;return true;}catch(e){return false;}}
@@ -392,7 +405,7 @@ headMat.onBeforeCompile=sh=>{
   sh.fragmentShader='uniform sampler2D uLen;uniform vec3 uHairCol;varying vec2 vU2;varying vec3 vB;\n'+GLSL_HASH+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   vec4 lt=texture2D(uLen,vU2);float mm=lt.r*85.;float sp=h31(floor(vB*170.));
   float s=lt.g*(0.05+0.6*smoothstep(0.6,5.,mm))*(0.55+0.9*sp);
-  diffuseColor.rgb=mix(diffuseColor.rgb,uHairCol*0.7,clamp(s,0.,0.88));`);
+  diffuseColor.rgb=mix(diffuseColor.rgb,uHairCol*0.7,clamp(s,0.,0.88))*(1.-0.18*lt.b*lt.g);`);
 };
 const headMesh=mesh(deformGeo(128,96),headMat,0,0,0,headG);
 const proxy=mesh(deformGeo(64,48),new THREE.MeshBasicMaterial({visible:false}),0,0,0,headG);
@@ -422,17 +435,21 @@ vec3 pathP(vec3 r,vec3 n,vec3 f,vec3 err,float L,float a,float H,float t){
 `;
 const HAIR_VS=`
 attribute float aT;attribute float aS;attribute vec3 iRoot;attribute vec3 iN;attribute vec2 iUv;attribute vec4 iRnd;
-uniform sampler2D uLen;uniform float uMMu,uWidth;
-varying float vT,vS;varying vec3 vTan,vNrm,vVP;varying vec4 vRnd;
+uniform sampler2D uLen,uDir;uniform float uMMu,uWidth;
+varying float vT,vS,vWet;varying vec3 vTan,vNrm,vVP;varying vec4 vRnd;
 ${HAIR_GLSL}
 void main(){
  vec4 lt=texture2D(uLen,iUv);float mm=lt.r*85.;
+ vec4 od=texture2D(uDir,iUv);vec3 ov=od.rgb*2.-1.;float ow=length(ov);float lift=od.a;float wet=lt.b;float comb=lt.a;
  float L=mm*uMMu*(0.9+0.1*iRnd.x);
  if(iRnd.y>lt.g*1.04-0.03||mm<1.1)L=0.;
  float a=0.12+0.8*smoothstep(1.5,22.,mm);
+ a=mix(a,min(a+0.3,0.96),wet)*(1.-0.75*lift);
  float H=L*(1.-a)+a*min(L,7.*uMMu)*0.55+iRnd.z*0.8*uMMu*a;
+ H=H*(1.-0.5*wet)+lift*L*0.45;
  vec3 n=normalize(iN);vec3 f=flowDir(n);
- float ang=(iRnd.z-0.5)*0.8;vec3 bb=normalize(cross(n,f));f=normalize(f*cos(ang)+bb*sin(ang));
+ if(ow>0.04){vec3 dd=ov-n*dot(ov,n);float dl=length(dd);if(dl>1e-3)f=normalize(mix(f,dd/dl,clamp(ow,0.,1.))+n*1e-4);}
+ float ang=(iRnd.z-0.5)*0.8*(1.-0.75*comb)*(1.-0.4*wet);vec3 bb=normalize(cross(n,f));f=normalize(f*cos(ang)+bb*sin(ang));
  vec3 err=iRoot-deformG(normalize(iRoot/ISC));
  vec3 p=pathP(iRoot,n,f,err,L,a,H,aT);
  float t2=aT<0.99?aT+0.06:aT-0.06;vec3 p2=pathP(iRoot,n,f,err,L,a,H,t2);
@@ -443,26 +460,27 @@ void main(){
  float w=uWidth*(1.-0.82*aT)*(0.75+0.5*iRnd.w)*(0.45+0.55*smoothstep(0.,14.*uMMu,L))*step(1e-5,L);
  mv.xyz+=side*aS*w;
  gl_Position=projectionMatrix*mv;
- vT=aT;vS=aS;vTan=tV;vNrm=normalize(normalMatrix*n);vVP=mv.xyz;vRnd=iRnd;
+ vT=aT;vS=aS;vWet=wet;vTan=tV;vNrm=normalize(normalMatrix*n);vVP=mv.xyz;vRnd=iRnd;
 }`;
 const HAIR_FS=`
 uniform vec3 uColA,uColB,uLightV,uSky,uGround;uniform float uGray;
-varying float vT,vS;varying vec3 vTan,vNrm,vVP;varying vec4 vRnd;
+varying float vT,vS,vWet;varying vec3 vTan,vNrm,vVP;varying vec4 vRnd;
 void main(){
  vec3 col=mix(uColA,uColB,vRnd.x);
  if(fract(vRnd.w*7.31+vRnd.x*3.7)<uGray)col=vec3(0.80,0.79,0.76)*(0.85+0.25*vRnd.x);
+ col*=mix(1.,0.55,vWet);
  vec3 T=normalize(vTan),N=normalize(vNrm),V=normalize(-vVP),L=normalize(uLightV);
  float rnd=sqrt(max(0.,1.-vS*vS));
  float nl=dot(N,L);float tl=dot(T,L);
  float dif=max(nl,0.)*0.5+0.5*sqrt(max(0.,1.-tl*tl))*smoothstep(-0.3,0.4,nl);
  vec3 amb=mix(uGround,uSky,clamp(N.y*0.5+0.5,0.,1.));
- vec3 Hh=normalize(L+V);float th=dot(T,Hh);float s1=pow(sqrt(max(0.,1.-th*th)),90.)*0.3;
+ vec3 Hh=normalize(L+V);float th=dot(T,Hh);float s1=pow(sqrt(max(0.,1.-th*th)),90.)*(0.3+0.45*vWet);
  float th2=dot(T,normalize(Hh+N*0.25));float s2=pow(sqrt(max(0.,1.-th2*th2)),24.)*0.18;
  float ao=mix(0.42,1.,smoothstep(0.,0.75,vT));
  vec3 c=col*(amb*0.62+dif*0.78)*ao*(0.72+0.28*rnd)+(vec3(s1)+s2*col*2.2)*ao*rnd*smoothstep(-0.2,0.3,nl);
  gl_FragColor=vec4(c,1.);
 }`;
-const HU={uLen:SU.uLen,uMMu:SU.uMMu,uWidth:{value:0.021},uColA:SU.uColA,uColB:SU.uColB,uGray:SU.uGray,
+const HU={uLen:SU.uLen,uDir:{value:dirTex},uMMu:SU.uMMu,uWidth:{value:0.021},uColA:SU.uColA,uColB:SU.uColB,uGray:SU.uGray,
  uLightV:{value:new THREE.Vector3()},uSky:{value:new THREE.Color(0xfff3df).multiplyScalar(0.8)},uGround:{value:new THREE.Color(0x5b4a3c).multiplyScalar(0.8)}};
 const hairGeo=(()=>{
   const g=new THREE.InstancedBufferGeometry(),aT=[],aS=[],idx=[];
@@ -544,6 +562,61 @@ function buildGuard(){
   box(0.7,0.04,0.03,m,0,0.02,-L-0.015,guardG);
 }
 
+/* ---------------- diğer aletler ---------------- */
+const T3={makine:tool};let scBlades=null;
+{
+  const steel=pho(0xd5d9de,130,0xffffff),dark=pho(0x1c1c1f,50,0x555555),red=pho(0xa3262a,40,0x553333);
+  // makas: bıçaklar +X yönünde, pivot orijinde
+  const sc=new THREE.Group();sc.scale.setScalar(0.72);scene.add(sc);sc.visible=false;
+  const mkBlade=(sgn)=>{const g=new THREE.Group();sc.add(g);
+    const bl=new THREE.Mesh(new THREE.BoxGeometry(1.15,0.07,0.025),steel);bl.geometry.translate(0.575,0,0);
+    const pa=bl.geometry.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i);pa.setY(i,pa.getY(i)*(1-0.75*x/1.15)+sgn*0.012);}bl.geometry.computeVertexNormals();g.add(bl);
+    const arm=box(0.42,0.06,0.03,steel,-0.2,sgn*0.07,0,g);arm.rotation.z=sgn*0.35;
+    const ring=mesh(new THREE.TorusGeometry(0.13,0.035,8,20),red,-0.48,sgn*0.2,0,g);
+    g.position.z=sgn*0.015;return g;};
+  scBlades=[mkBlade(1),mkBlade(-1)];mesh(new THREE.SphereGeometry(0.04,10,8),steel,0,0,0.05,sc);
+  T3.makas=sc;
+  // tarak: sırt X boyunca, dişler -Z (kafaya doğru)
+  const cb=new THREE.Group();cb.scale.setScalar(0.72);scene.add(cb);cb.visible=false;
+  const cmat=pho(0x3b2416,40,0x553322);
+  box(1.3,0.16,0.05,cmat,0,0,0.06,cb);
+  for(let i=0;i<26;i++){const fine=i>12;box(0.022,fine?0.02:0.028,0.2,cmat,-0.6+i*0.048,0,-0.06,cb);}
+  T3.tarak=cb;
+  // sprey: uç orijinde, +Z hedefe bakar
+  const sp=new THREE.Group();sp.scale.setScalar(0.48);scene.add(sp);sp.visible=false;
+  mesh(new THREE.CylinderGeometry(0.28,0.3,0.95,20),new THREE.MeshPhongMaterial({color:0x7fc3ea,transparent:true,opacity:0.6,shininess:100}),0,-0.75,-0.32,sp);
+  cyl(0.29,0.29,0.08,lam(0xffffff),0,-0.24,-0.32,sp);
+  box(0.24,0.32,0.5,lam(0xf3f3f3),0,-0.06,-0.22,sp);box(0.08,0.3,0.1,lam(0xe24a3a),0,-0.3,-0.05,sp);
+  const nz=cyl(0.05,0.07,0.16,lam(0x333333),0,0,0.02,sp);nz.rotation.x=Math.PI/2;
+  T3.sprey=sp;
+  // fön
+  const fn=new THREE.Group();fn.scale.setScalar(0.5);scene.add(fn);fn.visible=false;
+  const fb=cyl(0.3,0.3,1.0,dark,0,0,-0.75,fn,24);fb.rotation.x=Math.PI/2;
+  const fz=cyl(0.17,0.27,0.35,dark,0,0,-0.1,fn,24);fz.rotation.x=Math.PI/2;
+  const fg=cyl(0.31,0.31,0.06,pho(0x9a9a9a,60),0,0,-1.27,fn,24);fg.rotation.x=Math.PI/2;
+  const fh=box(0.22,0.8,0.3,dark,0,-0.6,-0.85,fn);fh.rotation.x=0.18;
+  box(0.08,0.14,0.06,red,0,-0.35,-0.68,fn);
+  mesh(new THREE.TorusGeometry(0.31,0.03,6,24),red,0,0,-0.4,fn);
+  T3.fon=fn;
+}
+
+/* buhar ve hava parçacıkları */
+function makeFx(n,color,size,op){
+  const pos=new Float32Array(n*3).fill(-999),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const m=new THREE.Points(g,new THREE.PointsMaterial({color,size,transparent:true,opacity:op,depthWrite:false}));m.frustumCulled=false;scene.add(m);
+  return{m,pos,vel:new Float32Array(n*3),life:new Float32Array(n),n,h:0};
+}
+const mist=makeFx(360,0xe4f4ff,0.05,0.75),air=makeFx(240,0xffffff,0.07,0.22);
+function fxEmit(fx,from,to,count,spread,speedT){
+  for(let c=0;c<count;c++){const i=fx.h;fx.h=(fx.h+1)%fx.n;
+    const tx=to.x+(Math.random()-0.5)*spread,ty=to.y+(Math.random()-0.5)*spread,tz=to.z+(Math.random()-0.5)*spread;
+    fx.pos[i*3]=from.x;fx.pos[i*3+1]=from.y;fx.pos[i*3+2]=from.z;
+    fx.vel[i*3]=(tx-from.x)/speedT;fx.vel[i*3+1]=(ty-from.y)/speedT;fx.vel[i*3+2]=(tz-from.z)/speedT;fx.life[i]=speedT*(0.9+Math.random()*0.4);}
+}
+function fxUpdate(fx,dt){let any=false;for(let i=0;i<fx.n;i++){if(fx.life[i]<=0)continue;any=true;fx.life[i]-=dt;
+  if(fx.life[i]<=0){fx.pos[i*3+1]=-999;continue;}fx.pos[i*3]+=fx.vel[i*3]*dt;fx.pos[i*3+1]+=fx.vel[i*3+1]*dt;fx.pos[i*3+2]+=fx.vel[i*3+2]*dt;}
+  if(any||fx.was)fx.m.geometry.attributes.position.needsUpdate=true;fx.was=any;}
+
 /* ---------------- dökülen saçlar ---------------- */
 const PN=1400;
 const parts=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0xffffff}),PN);
@@ -579,7 +652,7 @@ function updateParts(dt){
 }
 
 /* ---------------- müşteri kurulumu ---------------- */
-let C=null,startMean={},keepWarned=0,keepCut=0;
+let C=null,startMean={},keepWarned=0,keepCut=0,burns=0,usedClipper=false,hinted={},heat=0,dirDirty=false;
 function densOf(k){const b=C.beard==='none'?0:C.beard==='mustache'?MU[k]:C.beard==='stubble'?BM[k]*0.6:BM[k];return Math.max(HM[k],b);}
 function startLen(k){
   const y=SY[k],ap=SA[k],s=C.start;
@@ -606,7 +679,8 @@ function setupCustomer(restore){
   const st=zoneStats(true);startMean={};for(const z in st)startMean[z]=st[z].mean;
   if(!ok){startMean={};const s0=zoneStats(true);for(const z in s0)startMean[z]=s0[z].mean;}
   S.startMean=ok&&S.startMean?S.startMean:startMean;startMean=S.startMean;
-  keepCut=0;keepWarned=0;
+  keepCut=0;keepWarned=0;burns=0;usedClipper=false;hinted={};heat=0;
+  WET.fill(0);COMB.fill(0);LIFT.fill(0);DX.fill(0);DY.fill(0);DZ.fill(0);for(const k of hairIdx)wrW(k);dirTex.needsUpdate=true;
   renderCard();
 }
 function maxLen(){let m=0;for(const k of hairIdx)if(texData[k*4+1]>12&&LEN[k]>m)m=LEN[k];return m;}
@@ -620,7 +694,7 @@ const reqZones=()=>{const z=Object.keys(C.req);C.keep.forEach(k=>z.push(k));retu
 function renderCard(){
   $('#cav').textContent=C.name[0];$('#cname').textContent=C.name;$('#cdesc').textContent=C.desc;
   $('#ctext').textContent='“'+C.say+'”';
-  $('#zones').innerHTML=reqZones().map(z=>{const keep=C.keep.includes(z);const g=keep?'Dokunma':C.req[z]+' numara';
+  $('#zones').innerHTML=reqZones().map(z=>{const keep=C.keep.includes(z);const g=keep?'Dokunma':reqLabel(C.req[z]);
     return `<li><span>${ZNAME[z]}</span><b>${g}</b><em id="zc_${z}">…</em></li>`;}).join('');
   updateCard();
 }
@@ -662,9 +736,9 @@ canvas.addEventListener('pointerdown',e=>{
   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===1){
-    if(toolSel==='makine'&&pick(e.clientX,e.clientY-offPx())){
-      if(!power){toast('Önce makineyi çalıştır (sağ alttaki AÇ düğmesi)');mode='none';}
-      else{mode='cut';cutting=true;cutPtr.x=e.clientX;cutPtr.y=e.clientY;prevHit=null;}
+    if(toolSel!=='el'&&pick(e.clientX,e.clientY-offPx())){
+      if(toolSel==='makine'&&!power){toast('Önce makineyi çalıştır (sağ alttaki AÇ düğmesi)');mode='none';}
+      else{mode='cut';cutting=true;cutPtr.x=e.clientX;cutPtr.y=e.clientY;prevHit=null;pumpT=0;snipT=0.2;spdE=1;}
     }else mode='orbit';
   }else{stopCut();mode='multi';const a=[...ptrs.values()];pinch={d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),mx:(a[0].x+a[1].x)/2,my:(a[0].y+a[1].y)/2};}
 });
@@ -678,30 +752,46 @@ canvas.addEventListener('pointermove',e=>{
 function endPtr(e){ptrs.delete(e.pointerId);if(ptrs.size===0){mode=null;stopCut();}else if(mode==='multi'&&ptrs.size===1){mode='none';}}
 canvas.addEventListener('pointerup',endPtr);canvas.addEventListener('pointercancel',endPtr);
 canvas.addEventListener('wheel',e=>{e.preventDefault();cam.tdist=clamp(cam.tdist*(1+e.deltaY*0.001),2.2,10);},{passive:false});
-function stopCut(){cutting=false;prevHit=null;toolContact=false;motorLoad(0);$('#readout').hidden=true;}
+function stopCut(){cutting=false;prevHit=null;toolContact=false;motorLoad(0);voice(null);$('#readout').hidden=true;}
 
 /* ---------------- kesim ---------------- */
 const R=0.2,R2=R*R;const _f=[0,0,0];
-function brush(px,py,pz,n,dir,k){
-  const g=GUARDS[gi].mm;let eff;
-  if(dir){flowOf(n.x,n.y,n.z,_f);const ag=-(dir.x*_f[0]+dir.y*_f[1]+dir.z*_f[2]);eff=(0.3+0.7*sstep(-0.2,0.7,ag))*k;}else eff=k;
+function brush(px,py,pz,n,dir,k,o){
+  const scis=!!o,g=scis?o.g:GUARDS[gi].mm,RR=scis?o.R:R,RR2=RR*RR;let eff;
+  if(scis)eff=1;else if(dir){flowOf(n.x,n.y,n.z,_f);const ag=-(dir.x*_f[0]+dir.y*_f[1]+dir.z*_f[2]);eff=(0.3+0.7*sstep(-0.2,0.7,ag))*k;}else eff=k;
   let rem=0,sp=0;const keep=C.keep.includes('sakal');
   for(let t=0;t<hairIdx.length;t++){const kk=hairIdx[t],i3=kk*3;
-    const L=LEN[kk];if(L<=g)continue;
-    const al=L*MM*(0.12+0.8*sstep(1.5,22,L)),RX=R+al;
+    const L=LEN[kk];if(L<=g*0.85)continue;
+    const al=alongOf(kk,L),RX=RR+al;
     const dx=px-TP[i3];if(dx>RX||dx<-RX)continue;const dy=py-TP[i3+1];if(dy>RX||dy<-RX)continue;const dz=pz-TP[i3+2];if(dz>RX||dz<-RX)continue;
     if(TN[i3]*n.x+TN[i3+1]*n.y+TN[i3+2]*n.z<0.35)continue;
-    let s=0;if(al>1e-4){s=clamp((dx*TF[i3]+dy*TF[i3+1]+dz*TF[i3+2])/al,0,1);}
-    const ex=dx-TF[i3]*al*s,ey=dy-TF[i3+1]*al*s,ez=dz-TF[i3+2]*al*s,d2=ex*ex+ey*ey+ez*ez;if(d2>R2)continue;
-    const tg=Math.max(g,s*L);if(L<=tg)continue;
-    const cut=(L-tg)*Math.min(1,eff*sstep(R2,R2*0.3,d2));if(cut<0.01)continue;
+    let fx=TF[i3],fy=TF[i3+1],fz=TF[i3+2];const w=Math.hypot(DX[kk],DY[kk],DZ[kk]);
+    if(w>0.04){fx=fx*(1-w)+DX[kk];fy=fy*(1-w)+DY[kk];fz=fz*(1-w)+DZ[kk];const l=Math.hypot(fx,fy,fz)||1;fx/=l;fy/=l;fz/=l;}
+    let s=0;if(al>1e-4){s=clamp((dx*fx+dy*fy+dz*fz)/al,0,1);}
+    const ex=dx-fx*al*s,ey=dy-fy*al*s,ez=dz-fz*al*s,d2=ex*ex+ey*ey+ez*ez;if(d2>RR2)continue;
+    let gg=g;
+    if(scis){const c=COMB[kk],wt=WET[kk];if(Math.random()<0.4*(1-c))continue;const sig=0.24*(1-c)+0.07*(1-wt)*c+0.015;gg=g*(1+sig*(Math.random()*2-1));}
+    const tg=Math.max(gg,s*L);if(L<=tg)continue;
+    const cut=(L-tg)*Math.min(1,eff*sstep(RR2,RR2*(scis?0.5:0.3),d2));if(cut<0.01)continue;
     LEN[kk]=L-cut;wr(kk);const dn=texData[kk*4+1]/255;rem+=cut*dn;
     if(keep&&ZN[kk]===5&&dn>0.3)keepCut+=cut;
-    if(dn>0.3&&cut>0.35&&sp<10&&Math.random()<0.03*Math.min(cut,8)){spawnHair(kk,cut);sp++;}
+    if(dn>0.3&&cut>0.35&&sp<(scis?14:10)&&Math.random()<(scis?0.08:0.03)*Math.min(cut,8)){spawnHair(kk,cut);sp++;}
   }
   if(rem>0){texDirty=true;saveDirty=true;}
   return rem;
 }
+function nearestK(p){let best=-1,bd=1e9;for(let t=0;t<hairIdx.length;t+=3){const kk=hairIdx[t],i3=kk*3,dx=TP[i3]-p.x,dy=TP[i3+1]-p.y,dz=TP[i3+2]-p.z,d2=dx*dx+dy*dy+dz*dz;if(d2<bd){bd=d2;best=kk;}}return bd<0.05&&texData[best*4+1]>60?best:-1;}
+const fmm=v=>v<10?v.toFixed(1):Math.round(v)+'';
+function readout(t){const ro=$('#readout');if(t){ro.hidden=false;ro.textContent=t;}else ro.hidden=true;}
+/* alan etkisi: her texel için f(k,ağırlık) */
+function area(p,n,RR,fn){const RR2=RR*RR;let hit=0;
+  for(let t=0;t<hairIdx.length;t++){const kk=hairIdx[t],i3=kk*3;
+    const dx=TP[i3]-p.x;if(dx>RR||dx<-RR)continue;const dy=TP[i3+1]-p.y;if(dy>RR||dy<-RR)continue;const dz=TP[i3+2]-p.z;if(dz>RR||dz<-RR)continue;
+    const d2=dx*dx+dy*dy+dz*dz;if(d2>RR2)continue;if(TN[i3]*n.x+TN[i3+1]*n.y+TN[i3+2]*n.z<0.2)continue;
+    fn(kk,i3,sstep(RR2,RR2*0.25,d2));wrW(kk);hit++;}
+  if(hit){texDirty=true;dirDirty=true;}return hit;}
+function setDir(kk,i3,dir,amt){const nx=TN[i3],ny=TN[i3+1],nz=TN[i3+2],dd=dir.x*nx+dir.y*ny+dir.z*nz;let x=dir.x-nx*dd,y=dir.y-ny*dd,z=dir.z-nz*dd;const l=Math.hypot(x,y,z);if(l<1e-4)return;x/=l;y/=l;z/=l;
+  DX[kk]=lerp(DX[kk],x,amt);DY[kk]=lerp(DY[kk],y,amt);DZ[kk]=lerp(DZ[kk],z,amt);}
 const lastDir=new THREE.Vector3();
 function doCut(dt){
   const h=pick(cutPtr.x,cutPtr.y-offPx());
@@ -712,38 +802,93 @@ function doCut(dt){
     else{const dir=h.p.clone().sub(prevHit.p).divideScalar(d);lastDir.copy(dir);const speed=d/Math.max(dt,1e-3),sf=clamp(1.3-speed/7,0.4,1),steps=Math.min(14,Math.ceil(d/(R*0.35)));
       for(let s=1;s<=steps;s++){const t=s/steps;rem+=brush(lerp(prevHit.p.x,h.p.x,t),lerp(prevHit.p.y,h.p.y,t),lerp(prevHit.p.z,h.p.z,t),h.n,dir,sf);}}
   }else rem+=brush(h.p.x,h.p.y,h.p.z,h.n,null,dt*0.9);
-  prevHit=h;motorLoad(rem/30);
+  prevHit=h;motorLoad(rem/30);if(rem>0.5)usedClipper=true;
   if(rem>2&&navigator.vibrate){try{navigator.vibrate(8);}catch(_){}}
   if(keepCut>1.5&&performance.now()-keepWarned>4000){keepWarned=performance.now();say('Bıyık! Bıyığa dikkat et evladım!');}
   // ölçü göstergesi
-  let best=-1,bd=1e9;for(let t=0;t<hairIdx.length;t+=3){const kk=hairIdx[t],i3=kk*3,dx=TP[i3]-h.p.x,dy=TP[i3+1]-h.p.y,dz=TP[i3+2]-h.p.z,d2=dx*dx+dy*dy+dz*dz;if(d2<bd){bd=d2;best=kk;}}
-  const ro=$('#readout');if(best>=0&&bd<0.05&&texData[best*4+1]>60){ro.hidden=false;ro.textContent=`Burada: ${LEN[best]<10?LEN[best].toFixed(1):Math.round(LEN[best])} mm  ·  Tarak ${GUARDS[gi].n} no = ${GUARDS[gi].mm} mm`;}else ro.hidden=true;
+  const best=nearestK(h.p);readout(best>=0?`Burada: ${fmm(LEN[best])} mm  ·  Tarak ${GUARDS[gi].n} no = ${GUARDS[gi].mm} mm`:'');
+}
+
+/* ---------------- makas, tarak, sprey, fön ---------------- */
+let si=SLEN.indexOf(35),snipAcc=0,snipT=0,snipAnim=0,pumpT=0,spdE=1,burnCd=0;
+function useTool(dt){
+  if(toolSel==='makine'){if(power)doCut(dt);return;}
+  const h=pick(cutPtr.x,cutPtr.y-offPx());
+  if(!h){prevHit=null;toolContact=false;voice(null);readout('');return;}
+  toolContact=true;toolHit=h;
+  const d=prevHit?h.p.distanceTo(prevHit.p):0,dir=d>1e-4?h.p.clone().sub(prevHit.p).divideScalar(d):null;
+  if(dir&&d>0.004)lastDir.copy(dir);
+  const k=nearestK(h.p);
+  if(toolSel==='makas'){
+    snipAcc+=d;snipT+=dt;
+    if(snipAcc>0.09||snipT>0.24){snipAcc=0;snipT=0;const rem=brush(h.p.x,h.p.y,h.p.z,h.n,null,1,{g:SLEN[si],R:0.15});snipSnd();snipAnim=1;
+      if(rem>1&&navigator.vibrate){try{navigator.vibrate(6);}catch(_){}}
+      if(k>=0&&COMB[k]<0.3&&!hinted.sc){hinted.sc=1;toast('İpucu: taranmamış kuru saç düzensiz kesilir. Önce sprey, sonra tarak.');}}
+    readout(k>=0?`Burada: ${fmm(LEN[k])} mm · Makas ${SLEN[si]} mm · ${COMB[k]>0.4?'taranmış':'taranmamış'}${WET[k]>0.3?', ıslak':''}`:'');
+  }else if(toolSel==='tarak'){
+    if(dir&&d>0.004){const steps=Math.min(8,Math.ceil(d/0.06));
+      for(let s=1;s<=steps;s++){const q=prevHit.p.clone().lerp(h.p,s/steps);area(q,h.n,0.19,(kk,i3,f)=>{setDir(kk,i3,dir,0.5*f);COMB[kk]=Math.min(1,COMB[kk]+0.6*f);LIFT[kk]*=1-0.5*f;});}
+      voice('tarak',clamp(d/dt/5,0.15,1));}else voice('tarak',0);
+    readout(k>=0?`Taranıyor · ${fmm(LEN[k])} mm`:'');
+  }else if(toolSel==='sprey'){
+    pumpT-=dt;
+    if(pumpT<=0){pumpT=0.34;area(h.p,h.n,0.45,(kk,i3,f)=>{WET[kk]=Math.min(1,WET[kk]+0.5*f);});psstSnd();
+      const to=h.p.clone();headG.localToWorld(to);fxEmit(mist,T3.sprey.visible?T3.sprey.position:to.clone().add(new THREE.Vector3(0,1,0)),to,40,0.45,0.22);
+      if(!hinted.sp){hinted.sp=1;say(['Ooh, serinletti.','Soğukmuş biraz!','Islat ıslat, sıcak zaten.'][Math.random()*3|0],2200);}}
+    readout(k>=0?`Islaklık %${Math.round(WET[k]*100)}`:'');
+  }else if(toolSel==='fon'){
+    const speed=d/Math.max(dt,1e-3);
+    area(h.p,h.n,0.5,(kk,i3,f)=>{WET[kk]=Math.max(0,WET[kk]-dt*1.0*f);
+      if(dir&&d>0.004){setDir(kk,i3,dir,Math.min(1,dt*3.5*f));if(WET[kk]<0.35&&dir.x*TF[i3]+dir.y*TF[i3+1]+dir.z*TF[i3+2]<-0.3)LIFT[kk]=Math.min(1,LIFT[kk]+dt*0.7*f);}});
+    spdE=lerp(spdE,speed,1-Math.exp(-dt*4));burnCd=Math.max(0,burnCd-dt);
+    heat=spdE<0.35?heat+dt:Math.max(0,heat-dt*1.5);
+    if(heat>2.2&&burnCd<=0){heat=0;burnCd=3;burns++;say(['Ayy! Yaktın usta!','Ooff, çok sıcak! Gezdir şunu!','Kafam yanıyor evladım!'][Math.random()*3|0],2600);if(navigator.vibrate){try{navigator.vibrate(80);}catch(_){}}}
+    const to=h.p.clone();headG.localToWorld(to);if(T3.fon.visible)fxEmit(air,T3.fon.position,to,4,0.5,0.18);
+    voice('fon',1);
+    readout(k>=0?`Islaklık %${Math.round(WET[k]*100)} · Isı ${heat>1.4?'yüksek!':heat>0.7?'artıyor':'normal'}`:'');
+  }
+  prevHit=h;
 }
 
 /* ---------------- makine yerleşimi ---------------- */
 const tq=new THREE.Quaternion(),tm=new THREE.Matrix4(),tpos=new THREE.Vector3(),toolShown=new THREE.Vector3();
+const AIM={sprey:1.5,fon:1.2};const camRight=new THREE.Vector3();
 function updTool(dt){
-  tool.visible=toolSel==='makine'&&(toolContact||tool.userData.fade>0);
-  if(toolSel!=='makine'){tool.visible=false;return;}
+  for(const k in T3)if(k!==toolSel)T3[k].visible=false;
+  const g=T3[toolSel];if(!g)return;const u=g.userData;
   if(toolContact&&toolHit){
-    tool.userData.fade=1;
+    u.fade=1;
     const n=toolHit.n.clone().transformDirection(headG.matrixWorld);
     const p=toolHit.p.clone();headG.localToWorld(p);
-    const fl=flowOf(toolHit.n.x,toolHit.n.y,toolHit.n.z,[0,0,0]);
-    let back=new THREE.Vector3(fl[0],fl[1],fl[2]).transformDirection(headG.matrixWorld);
-    if(lastDir.lengthSq()>0.5&&prevHit){back=lastDir.clone().transformDirection(headG.matrixWorld).negate();}
-    const Y=back.multiplyScalar(0.8).addScaledVector(n,0.6).normalize();
-    const X=new THREE.Vector3().crossVectors(Y,n).normalize();const Z=new THREE.Vector3().crossVectors(X,Y);
-    tm.makeBasis(X,Y,Z);const q=new THREE.Quaternion().setFromRotationMatrix(tm);
-    tpos.copy(p).addScaledVector(n,(GUARDS[gi].mm*MM+0.02)*0.72);
-    if(!tool.userData.init){tool.position.copy(tpos);tool.quaternion.copy(q);tool.userData.init=1;}
-    tool.position.lerp(tpos,1-Math.exp(-dt*30));tool.quaternion.slerp(q,1-Math.exp(-dt*14));
-  }else if(tool.userData.fade>0){
-    tool.userData.fade-=dt*2;tool.position.addScaledVector(new THREE.Vector3(0,1,0),dt*1.5);
-    if(tool.userData.fade<=0){tool.userData.init=0;}
+    if(AIM[toolSel]){
+      const toCam=camera.position.clone().sub(p).normalize();
+      camRight.set(1,0,0).applyQuaternion(camera.quaternion);
+      const off=n.clone().multiplyScalar(0.7).addScaledVector(camRight,-0.38).addScaledVector(toCam,0.45).normalize();
+      tpos.copy(p).addScaledVector(off,AIM[toolSel]);
+      if(!u.init){g.position.copy(tpos);u.init=1;}
+      g.position.lerp(tpos,1-Math.exp(-dt*14));g.lookAt(p);
+    }else{
+      const fl=flowOf(toolHit.n.x,toolHit.n.y,toolHit.n.z,[0,0,0]);
+      let back=new THREE.Vector3(fl[0],fl[1],fl[2]).transformDirection(headG.matrixWorld);
+      if(lastDir.lengthSq()>0.5&&prevHit){back=lastDir.clone().transformDirection(headG.matrixWorld).negate();}
+      const tilt=toolSel==='makine'?0.6:0.28;
+      const Y=back.multiplyScalar(0.85).addScaledVector(n,tilt).normalize();
+      const X=new THREE.Vector3().crossVectors(Y,n).normalize();const Z=new THREE.Vector3().crossVectors(X,Y);
+      tm.makeBasis(X,Y,Z);const q=new THREE.Quaternion().setFromRotationMatrix(tm);
+      const lift=toolSel==='makine'?(GUARDS[gi].mm*MM+0.02)*0.72:toolSel==='makas'?Math.min(SLEN[si],22)*MM*0.5+0.03:0.03;
+      tpos.copy(p).addScaledVector(n,lift);
+      if(!u.init){g.position.copy(tpos);g.quaternion.copy(q);u.init=1;}
+      g.position.lerp(tpos,1-Math.exp(-dt*30));g.quaternion.slerp(q,1-Math.exp(-dt*14));
+    }
+  }else if(u.fade>0){
+    u.fade-=dt*2;g.position.y+=dt*1.5;if(u.fade<=0)u.init=0;
   }
+  g.visible=u.fade>0;
   ledMat.color.setHex(power?0x7dffb9:0x552222);
-  if(power&&tool.visible){tool.position.x+=(Math.random()-0.5)*0.004;tool.position.y+=(Math.random()-0.5)*0.004;}
+  if(toolSel==='makine'&&power&&g.visible){g.position.x+=(Math.random()-0.5)*0.004;g.position.y+=(Math.random()-0.5)*0.004;}
+  if(toolSel==='fon'&&g.visible){g.position.x+=(Math.random()-0.5)*0.003;}
+  snipAnim=Math.max(0,snipAnim-dt*7);const op=0.32*(1-Math.sin(Math.min(1,snipAnim)*Math.PI));
+  scBlades[0].rotation.z=op;scBlades[1].rotation.z=-op;
 }
 
 /* ---------------- ses ---------------- */
@@ -757,6 +902,23 @@ function motorStart(){const a=ac();if(!a||mot)return;const m=a.createGain();m.ga
   o1.start();o2.start();ns.start();m.gain.setTargetAtTime(0.09,a.currentTime,0.05);mot={m,o1,o2,ns,ng};}
 function motorStop(){if(!mot)return;const M=mot;mot=null;M.m.gain.setTargetAtTime(0,AC.currentTime,0.04);setTimeout(()=>{try{M.o1.stop();M.o2.stop();M.ns.stop();M.m.disconnect();}catch(e){}},300);}
 function motorLoad(x){if(!mot)return;const t=AC.currentTime;mot.ng.gain.setTargetAtTime(Math.min(0.6,x)*0.8,t,0.03);mot.o1.frequency.setTargetAtTime(118-14*Math.min(1,x),t,0.05);}
+let NB=null;const noiseBuf=a=>{if(!NB){NB=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}return NB;};
+function burst(type,freq,Q,dur,vol){const a=ac();if(!a)return;const s=a.createBufferSource();s.buffer=noiseBuf(a);const f=a.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=Q;const g=a.createGain();const t=a.currentTime;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);s.connect(f);f.connect(g);g.connect(a.destination);s.start(t,Math.random()*0.5);s.stop(t+dur+0.02);}
+function snipSnd(){burst('highpass',4200,0.7,0.05,0.35);setTimeout(()=>burst('bandpass',6500,3,0.03,0.25),35);}
+function psstSnd(){burst('bandpass',5200,0.8,0.22,0.22);}
+let VO=null;
+function voice(kind,level=0){
+  if(!kind){if(VO){const v=VO;VO=null;v.g.gain.setTargetAtTime(0,AC.currentTime,0.05);setTimeout(()=>{try{v.s.stop();v.o&&v.o.stop();}catch(e){}},300);}return;}
+  const a=ac();if(!a)return;
+  if(VO&&VO.kind!==kind)voice(null);
+  if(!VO){const s=a.createBufferSource();s.buffer=noiseBuf(a);s.loop=true;const f=a.createBiquadFilter();const g=a.createGain();g.gain.value=0;
+    if(kind==='fon'){f.type='lowpass';f.frequency.value=1400;}else{f.type='bandpass';f.frequency.value=3000;f.Q.value=1.6;}
+    s.connect(f);f.connect(g);g.connect(a.destination);s.start();let o=null;
+    if(kind==='fon'){o=a.createOscillator();o.type='sawtooth';o.frequency.value=165;const og=a.createGain();og.gain.value=0.05;const of=a.createBiquadFilter();of.type='lowpass';of.frequency.value=600;o.connect(of);of.connect(og);og.connect(g);o.start();}
+    VO={kind,s,g,o};}
+  VO.g.gain.setTargetAtTime(kind==='fon'?0.18:0.12*level,a.currentTime,0.05);
+}
 function tick(f=1700){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(0.05,a.currentTime);g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+0.05);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+0.06);}
 
 /* ---------------- arayüz ---------------- */
@@ -770,16 +932,21 @@ const ICON={
  tarak:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 10h24v5H4z"/><path d="M6 15v10M10 15v10M14 15v10M18 15v10M22 15v10M26 15v10"/></svg>',
  ustura:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 14h18l6-6"/><path d="M4 14v5h16l2-5"/><path d="M22 14l6 12"/></svg>',
  kopuk:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><circle cx="21" cy="10" r="4"/><circle cx="18" cy="19" r="6"/><path d="M14 26h8v4h-8z"/></svg>',
- sprey:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="10" y="13" width="12" height="16" rx="3"/><path d="M13 13V8h6v5M19 8h5M26 5v1M27 9v1M26 12v1"/></svg>'};
-const TOOLS=[['el','Bak',0],['makine','Makine',0],['makas','Makas',1],['tarak','Tarak',1],['ustura','Ustura',1],['kopuk','Köpük',1],['sprey','Sprey',1]];
+ sprey:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="10" y="13" width="12" height="16" rx="3"/><path d="M13 13V8h6v5M19 8h5M26 5v1M27 9v1M26 12v1"/></svg>',
+ fon:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 8h15a6 6 0 0 1 0 12H3z"/><path d="M10 20l-2 9h5l2-9"/><path d="M25 11h4M25 17h4"/></svg>'};
+const TOOLS=[['el','Bak',0],['makine','Makine',0],['makas','Makas',0],['tarak','Tarak',0],['sprey','Sprey',0],['fon','Fön',0],['ustura','Ustura',1],['kopuk','Köpük',1]];
+const HINT={el:'Tek parmakla kamerayı çevir',makine:'AÇ düğmesine bas, tarak numarasını seç, saçın tersine sür',makas:'Uzunluğu seç ve saçın üstünde gezdir. Islak ve taranmış saç en temiz kesilir',tarak:'Saçı taramak istediğin yöne sürükle',sprey:'Basılı tut, saçı ıslatır',fon:'Basılı tutup gezdir, kurutur ve şekil verir. Tek yerde bekleme, yakar!'};
 $('#tools').innerHTML=TOOLS.map(([id,l,lk])=>`<button class="tool${lk?' lock':''}" data-t="${id}">${ICON[id]}<span>${l}</span></button>`).join('');
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(!b)return;const t=b.dataset.t;
   if(b.classList.contains('lock')){toast('Bu alet sonraki aşamada geliyor');return;}
-  toolSel=t;renderTools();tick(1200);});
-function renderTools(){document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t===toolSel));$('#guardRow').style.display=toolSel==='makine'?'flex':'none';}
+  if(toolSel!==t){stopCut();toolSel=t;renderTools();tick(1200);toast(HINT[t]);}});
+function renderTools(){document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t===toolSel));const m=toolSel==='makine',sc=toolSel==='makas';$('#guardRow').style.display=m||sc?'flex':'none';$('#guards').hidden=!m;$('#power').hidden=!m;$('#slens').hidden=!sc;}
+$('#slens').innerHTML=SLEN.map((v,i)=>`<button class="gchip" data-s="${i}"><b>${v}</b><small>mm</small></button>`).join('');
+$('#slens').addEventListener('click',e=>{const b=e.target.closest('.gchip');if(!b)return;si=+b.dataset.s;renderSlens();tick(2300);toast(`Makas boyu ${SLEN[si]} mm (${(SLEN[si]/10).toLocaleString('tr-TR')} cm)`);});
+function renderSlens(){document.querySelectorAll('#slens .gchip').forEach(b=>b.classList.toggle('on',+b.dataset.s===si));}
 $('#guards').innerHTML=GUARDS.map((g,i)=>`<button class="gchip" data-i="${i}"><i style="background:${g.c}"></i><b>${g.n}</b><small>${g.mm} mm</small></button>`).join('');
 $('#guards').addEventListener('click',e=>{const b=e.target.closest('.gchip');if(!b)return;gi=+b.dataset.i;renderGuards();buildGuard();tick(2100);toast(`Tarak ${GUARDS[gi].n} numara takıldı · ${GUARDS[gi].mm} mm`);});
-function renderGuards(){document.querySelectorAll('.gchip').forEach(b=>b.classList.toggle('on',+b.dataset.i===gi));}
+function renderGuards(){document.querySelectorAll('#guards .gchip').forEach(b=>b.classList.toggle('on',+b.dataset.i===gi));}
 $('#power').addEventListener('click',()=>{power=!power;$('#power').classList.toggle('on',power);$('#powTxt').textContent=power?'KAPAT':'AÇ';if(power){motorStart();}else{motorStop();stopCut();}tick(900);});
 $('#reqToggle').addEventListener('click',()=>{const r=$('#req');r.classList.toggle('min');$('#reqToggle').textContent=r.classList.contains('min')?'▾':'▴';});
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
@@ -795,11 +962,16 @@ $('#doneBtn').addEventListener('click',()=>{
   for(const z of reqZones()){const keep=C.keep.includes(z),tg=keep?startMean[z]:gmm(C.req[z]),o=st[z]||{mean:0,std:0};
     const err=Math.abs(o.mean-tg),tol=Math.max(1.2,tg*0.15),acc=clamp(1-Math.max(0,err-tol*0.5)/(tol*4),0,1),even=clamp(1-o.std/(Math.max(tg,3)*0.6),0,1);
     let sc=Math.round(100*(0.72*acc+0.28*even));if(keep&&keepCut>3)sc=Math.min(sc,20);tot+=sc;n++;
-    rows+=`<div><b>${ZNAME[z]}</b><span>${sc}/100</span><small>İstenen: ${keep?'dokunulmasın':C.req[z]+' numara ('+tg+' mm)'} · Senin: ${o.mean<10?o.mean.toFixed(1):Math.round(o.mean)} mm · Düzgünlük %${Math.round(even*100)}</small><span class="bar"><i style="width:${sc}%"></i></span></div>`;}
-  const score=Math.round(tot/Math.max(1,n)),stars=score>=90?3:score>=70?2:score>=45?1:0;
+    rows+=`<div><b>${ZNAME[z]}</b><span>${sc}/100</span><small>İstenen: ${keep?'dokunulmasın':reqLabel(C.req[z])+(String(C.req[z])[0]==='m'?'':' ('+tg+' mm)')} · Senin: ${o.mean<10?o.mean.toFixed(1):Math.round(o.mean)} mm · Düzgünlük %${Math.round(even*100)}</small><span class="bar"><i style="width:${sc}%"></i></span></div>`;}
+  let wa=0,wn=0;for(const k of hairIdx){if(texData[k*4+1]>128&&LEN[k]>3){wa+=WET[k];wn++;}}wa=wn?wa/wn:0;
+  let pen=0,penRows='';const pr=(t,v)=>{pen+=v;penRows+=`<div><b>${t}</b><span>−${v}</span></div>`;};
+  if(wa>0.25)pr('Saç ıslak kaldı',C.dry?20:8);
+  if(burns)pr(`Fön yaktı (${burns} kez)`,Math.min(30,burns*10));
+  if(C.noClipper&&usedClipper)pr('Makine istememişti',15);
+  const score=clamp(Math.round(tot/Math.max(1,n))-pen,0,100),stars=score>=90?3:score>=70?2:score>=45?1:0;
   const fee=Math.round(150*(0.4+0.6*score/100)/5)*5,tip=score>=88?Math.round((20+Math.random()*40)/5)*5:0;
-  const line=keepCut>3&&C.keep.length?'BIYIĞIM! Otuz yıllık bıyığım gitti!':score>=90?'Eline sağlık usta, tam istediğim gibi olmuş!':score>=70?'Güzel olmuş, eline sağlık.':score>=45?'Hmm... biraz farklı olmuş sanki.':'Bu ne böyle?! Bir daha gelmem!';
-  modal(`<h2>${C.name}</h2><div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><p>“${line}”</p><div class="res">${rows}</div>
+  const line=keepCut>3&&C.keep.length?'BIYIĞIM! Otuz yıllık bıyığım gitti!':C.noClipper&&usedClipper?'Makine kullanma demiştim ama...':burns>1?'Kafam hâlâ yanıyor, dikkat et biraz!':wa>0.25&&C.dry?'Islak ıslak mı çıkacağım dışarı?':score>=90?'Eline sağlık usta, tam istediğim gibi olmuş!':score>=70?'Güzel olmuş, eline sağlık.':score>=45?'Hmm... biraz farklı olmuş sanki.':'Bu ne böyle?! Bir daha gelmem!';
+  modal(`<h2>${C.name}</h2><div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><p>“${line}”</p><div class="res">${rows}${penRows}</div>
   <div class="pay"><span>Ücret</span><span>${fee} ₺</span></div>${tip?`<div class="pay"><span>Bahşiş</span><span>+${tip} ₺</span></div>`:''}
   <button class="btn red" id="nextBtn">Sonraki müşteri</button><button class="btn" id="contBtn">Biraz daha düzelteyim</button>`);
   $('#nextBtn').onclick=()=>{S.money+=fee+tip;S.served++;S.ci++;S.len=null;S.startMean=null;closeModal();money();setupCustomer(false);setView('front');saveNow();setTimeout(()=>say(C.say,5200),400);};
@@ -825,6 +997,8 @@ function tutorial(){
   modal(`<h2>Mahalle Berberi</h2><p>Dükkan senin, usta. Müşterinin isteğini oku, makineni hazırla.</p>
   <ol class="steps"><li><b>AÇ</b> düğmesiyle makineyi çalıştır.</li><li>Alttan <b>tarak numarasını</b> seç. Makine o uzunluğun altına inmez.</li>
   <li>Parmağını saçın üstünde gezdir. <b>Saçın tersine</b> (aşağıdan yukarı) sürersen daha iyi keser, yavaş ve üst üste geçmek temiz sonuç verir.</li>
+  <li><b>Makas</b>: uzunluğu seç ve saçta gezdir. Önce <b>sprey</b> ile ıslat, <b>tarakla</b> tara: ıslak ve taranmış saç en düzgün kesilir.</li>
+  <li><b>Fön</b> ile kurut ve şekil ver. Tek yerde bekletme, müşteriyi yakarsın!</li>
   <li>Boş alanda tek parmak ya da <b>iki parmakla</b> kamerayı çevir ve yakınlaştır. Sağdaki düğmelerle koltuğu döndür.</li>
   <li>Kartta istenen ve şu anki uzunlukları görürsün. Bitince <b>Bitir</b>'e bas.</li></ol>
   <button class="btn red" id="okTut">Başlayalım</button>`);
@@ -840,21 +1014,26 @@ let blinkT=2,blinkP=0;const _lt=new THREE.Vector3();
 function updFace(dt,t){
   blinkT-=dt;if(blinkT<0){blinkP=0.16;blinkT=2.5+Math.random()*3.5;}
   const b=blinkP>0?Math.sin((1-blinkP/0.16)*Math.PI):0;blinkP=Math.max(0,blinkP-dt);
-  const look=(toolContact&&tool.visible)?tool.position:camera.position;_lt.copy(look);headG.worldToLocal(_lt);
+  const tg3=T3[toolSel];const look=(toolContact&&tg3&&tg3.visible)?tg3.position:camera.position;_lt.copy(look);headG.worldToLocal(_lt);
   for(const e of eyes){const d=_lt.clone().sub(e.g.position).normalize();e.ir.position.x=clamp(d.x*0.05,-0.045,0.045);e.ir.position.y=clamp(d.y*0.04,-0.03,0.03);e.lid.scale.y=0.62+b*0.95;}
   custG.position.y=Math.sin(t*1.6)*0.012;
 }
 
 /* ---------------- döngü ---------------- */
-let last=performance.now(),maxT=0,cardT=0;
+let last=performance.now(),maxT=0,cardT=0,decT=0;
 function frame(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;
   chairRot=lerp(chairRot,chairT,1-Math.exp(-dt*7));custG.rotation.y=chairRot;
   updCam(dt);custG.updateMatrixWorld(true);
-  if(cutting&&power)doCut(dt);
+  if(cutting)useTool(dt);
   updTool(dt);updFace(dt,t);updateParts(dt);
   if(partsDirty){parts.instanceMatrix.needsUpdate=true;partsDirty=false;}
+  decT+=dt;if(decT>0.5){const st=decT;decT=0;let ch=false;
+    for(const k of hairIdx){if(WET[k]>0||COMB[k]>0||LIFT[k]>0){WET[k]=Math.max(0,WET[k]-st/300);COMB[k]=Math.max(0,COMB[k]-st/45);LIFT[k]=Math.max(0,LIFT[k]-st/150);wrW(k);ch=true;}}
+    if(ch){texDirty=true;dirDirty=true;}}
   if(texDirty){lenTex.needsUpdate=true;texDirty=false;}
+  if(dirDirty){dirTex.needsUpdate=true;dirDirty=false;}
+  fxUpdate(mist,dt);fxUpdate(air,dt);
   cardT+=dt;if(cardT>0.5){cardT=0;updateCard();}
   if(saveDirty){saveTimer+=dt;if(saveTimer>4){saveTimer=0;saveNow();}}
   const pt=scene.userData.pole;if(pt)pt.offset.y=(t*0.25)%1;
@@ -865,7 +1044,7 @@ function frame(now){
 }
 
 /* ---------------- başlat ---------------- */
-resize();buildHair(S.q);setupCustomer(true);buildGuard();renderTools();renderGuards();money();
+resize();buildHair(S.q);setupCustomer(true);buildGuard();renderTools();renderGuards();renderSlens();money();
 custG.updateMatrixWorld(true);
 requestAnimationFrame(frame);
 if(!S.tut)tutorial();else setTimeout(()=>say(C.say,5200),600);
